@@ -51,8 +51,8 @@ CI also checks that rendered output contains no Jinja delimiters or `python_pack
 
 ### Testing `copier update`
 
-Needed when a change touches questions or answers, since `copier update` is how existing projects receive it.
-CI does not cover it.
+Needed when a change touches questions, answers or `_exclude`, since `copier update` is how existing projects receive it.
+CI's `update` job runs it from the latest tag and from v0.3.1, with every flag on.
 
 ```sh
 just template-update-check                        # latest tag, default answers

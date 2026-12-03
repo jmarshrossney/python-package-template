@@ -3,12 +3,13 @@
 #
 # Usage: [OLD_TAG=vX.Y.Z] scripts/template-update-check.sh [copier args...]
 #   e.g. scripts/template-update-check.sh --data release=github
-#   OLD_TAG defaults to the latest tag. The copier args apply to both renders.
+#   OLD_TAG defaults to the latest tag. The copier args (--data only) apply to
+#   the old render, the update and the fresh render.
 #
-# Needed when a change touches questions or answers, since `copier update` is
-# how existing projects receive it. CI does not run this. Pass `--data` for
-# the old answers whose handling changed. The scratch project is kept so the
-# diff can be inspected; its path is printed at the end.
+# Needed when a change touches questions, answers or `_exclude`, since
+# `copier update` is how existing projects receive it. CI's `update` job runs
+# this. Pass `--data` for the old answers whose handling changed. The scratch
+# project is kept so the diff can be inspected; its path is printed at the end.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -58,7 +59,9 @@ git -c user.name=scratch -c user.email=scratch@example.com \
 # --defaults answers new questions with their defaults, which is what
 # exercises a default derived from an old answer. The dirty-state warning
 # from --vcs-ref=HEAD is expected.
-uvx copier update --defaults --vcs-ref=HEAD
+# The same args again, so a question the old tag did not have is answered as in
+# the fresh render below.
+uvx copier update --defaults --vcs-ref=HEAD "$@"
 
 if ! git diff --quiet HEAD -- "${present[@]}"; then
     git --no-pager diff HEAD -- "${present[@]}"
