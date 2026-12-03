@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Assert that a rendered project contains what its profile's answers ask for.
+#
+# Usage: assert-profile.sh full|github|minimal|research
+#   Run from inside the rendered project (project_name demo-pkg).
+#
+# Shared by scripts/template-check.sh and .github/workflows/test-template.yml,
+# so the local check and CI cannot drift apart.
+set -euo pipefail
+
+profile="$1"
+
+# `has` and `lacks` rather than `test`/`! grep`: a negated command never trips
+# `set -e`, and a failure should say which assertion it was.
+has() { test -e "$1" || { echo "error: $profile: expected $1" >&2; exit 1; }; }
+lacks() { test ! -e "$1" || { echo "error: $profile: unexpected $1" >&2; exit 1; }; }
+contains() { grep -qE -- "$2" "$1" || { echo "error: $profile: $1 lacks /$2/" >&2; exit 1; }; }
+omits() {
+    if grep -nE -- "$2" "$1"; then
+        echo "error: $profile: $1 has /$2/" >&2
+        exit 1
+    fi
+}
+
+nb=notebooks/example/notebook.py
+
+case "$profile" in
+    full | github)
+        has src/demo_pkg/cli.py
+        has tests/test_cli.py
+        has LICENSE
+        contains pyproject.toml '^license = "MIT"$'
+        has CONTRIBUTING.md
+        contains justfile '^release:'
+        contains justfile '--cov-fail-under=90'
+        contains .github/workflows/ci.yml '"3.12", "3.13", "3.14", "3.15"'
+        contains .github/workflows/docs.yml '^  release:'
+        has docs/_static/js/katex.js
+        contains zensical.toml 'arithmatex'
+        has "$nb"
+        contains .gitignore '^notes/$'
+        ;;
+    minimal)
+        lacks src/demo_pkg/cli.py
+        lacks tests/test_cli.py
+        lacks LICENSE
+        # Never absent: a missing license field is easy to miss, a loud
+        # placeholder is not. It must also stay valid SPDX — see AGENTS.md.
+        contains pyproject.toml '^license = "LicenseRef-TODO-CHOOSE-A-LICENSE"$'
+        has CONTRIBUTING.md
+        omits justfile '^release:'
+        lacks docs
+        lacks zensical.toml
+        lacks .github/workflows/docs.yml
+        omits pyproject.toml 'zensical|mkdocstrings|marimo'
+        lacks notebooks
+        omits justfile 'marimo|notebook'
+        omits .github/workflows/ci.yml 'canonical|notebooks'
+        omits AGENTS.md 'marimo|zensical|docs/'
+        ;;
+    research)
+        lacks src/demo_pkg/cli.py
+        lacks LICENSE
+        contains pyproject.toml '^license = "LicenseRef-TODO-CHOOSE-A-LICENSE"$'
+        lacks CONTRIBUTING.md
+        omits README.md 'CONTRIBUTING'
+        omits justfile '^release:'
+        omits justfile 'cov-fail-under'
+        contains .github/workflows/ci.yml 'python-version: \["3.12"\]$'
+        contains .github/workflows/docs.yml '^  push:'
+        has docs/_static/js/katex.js
+        has "$nb"
+        # Research notes/ hold the committed log and report.
+        omits .gitignore '^notes/$'
+        ;;
+    *)
+        echo "unknown profile '$profile'" >&2
+        exit 2
+        ;;
+esac
+
+case "$profile" in
+    full) has .github/workflows/publish.yml ; contains AGENTS.md 'TestPyPI' ;;
+    *) lacks .github/workflows/publish.yml ; omits AGENTS.md 'TestPyPI' ;;
+esac
+
+# How a notebook's metadata names the package follows `release`.
+case "$profile" in
+    full) contains "$nb" '^#     "demo-pkg>=0\.1",$' ;;
+    github)
+        contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-pkg@v0\.1\.0",$'
+        contains justfile '^pin-notebooks:'
+        ;;
+    research) contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-pkg",$' ;;
+esac
+[ "$profile" = github ] || omits justfile 'pin-notebooks'
+
+contains justfile "^import\\? 'demo-pkg\\.just'$"
+
+# Every recipe the prose mentions exists, so the generated guidance cannot
+# describe a recipe that this combination of answers left out.
+for doc in AGENTS.md README.md CONTRIBUTING.md; do
+    [ -e "$doc" ] || continue
+    for recipe in $(grep -oE 'just [a-z][a-z-]*' "$doc" | awk '{print $2}' | sort -u); do
+        grep -qE "^$recipe( |:)" justfile \
+            || { echo "error: $profile: $doc mentions \`just $recipe\`, not in justfile" >&2; exit 1; }
+    done
+done

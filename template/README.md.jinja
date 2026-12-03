@@ -34,26 +34,44 @@ Or from the command line:
 {{ project_name }} world
 ```
 {% endif %}
+{%- if with_docs %}
 See the [documentation](https://{{ github_owner|lower }}.github.io/{{ project_name }})
 for more.
-
+{% endif %}
 ## Development
 
+{% if kind == 'software' -%}
 See [CONTRIBUTING.md](CONTRIBUTING.md). In short: `uv sync`, then `uv run just`.
+{%- else -%}
+`uv sync`, then `uv run just`.
+{%- endif %}
 
 ```
-uv run just                  # lint, typecheck, test, check-examples, docs
+uv run just                  # lint, typecheck, test{% if with_marimo %}, check-notebooks{% endif %}{% if with_docs %}, docs{% endif %}
+{%- if with_marimo %}
 uv run just lint             # ruff format, marimo check --fix, ruff check --fix, marimo --strict
+{%- else %}
+uv run just lint             # ruff format, ruff check --fix
+{%- endif %}
 uv run just lint-check       # non-mutating variant, used by CI
+{%- if with_marimo %}
 uv run just check-canonical  # assert the notebooks are in marimo's canonical form
-uv run just check-examples   # actually execute the example notebooks
+uv run just check-notebooks  # run the notebooks against the working tree (or name some)
+uv run just edit <name>      # open notebooks/<name>/notebook.py in marimo
+{%- endif %}
 uv run just typecheck        # pyright
 uv run just test             # pytest
-uv run just test-cov         # pytest with coverage, fails under 90%
+uv run just test-cov         # pytest with coverage{% if kind == 'software' %}, fails under 90%{% endif %}
 uv run just doctest          # run the doctest examples in src/
-uv run just docs-examples    # export example notebooks to docs/examples/ (or name some)
+{%- if with_docs %}
+{%- if with_marimo %}
+uv run just docs-notebooks   # export the notebooks to docs/notebooks/ (or name some)
 uv run just docs             # zensical build, without re-exporting the notebooks
+{%- else %}
+uv run just docs             # zensical build
+{%- endif %}
 uv run just docs-serve       # the same, with a live-reloading local server
+{%- endif %}
 uv run just bump             # re-pin uv and the pre-commit hooks to the installed uv
 ```
 

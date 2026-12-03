@@ -61,10 +61,20 @@ copyright_holder:
   help: Copyright holder — you, or your employer if they own the work
   default: "{{ author_name }}"
 
+# Sets the defaults of the questions below, and decides what no question asks
+# about: CONTRIBUTING.md, the coverage gate, and how many Pythons CI tests.
+kind:
+  type: str
+  help: What kind of project is this?
+  choices:
+    Software (a package for others to use): software
+    Research (shared code for notebooks and scripts; never released): research
+  default: software
+
 with_license:
   type: bool
   help: Ship an MIT LICENSE? Answer no to choose a license yourself
-  default: true
+  default: "{{ kind == 'software' }}"
 
 release:
   type: str
@@ -73,16 +83,41 @@ release:
     PyPI (tag, GitHub release, publish to PyPI): pypi
     GitHub only (tag and GitHub release; users install a tag): github
     No releases (users install from main): none
+  # Research projects are never released, so they are not asked.
+  when: "{{ kind == 'software' }}"
   # Projects generated before 0.3.0 answered the bool `with_pypi` instead.
   # `copier update` exposes their old answers here, so this carries them over
   # without a `_migrations` entry, which would make `--trust` mandatory.
   default: >-
-    {% if with_pypi is defined and not with_pypi %}none{% else %}pypi{% endif %}
+    {% if kind != 'software' %}none{% elif with_pypi is defined and not with_pypi %}none{% else %}pypi{% endif %}
 
 with_cli:
   type: bool
   help: Include a Typer command line entry point?
   default: false
+
+with_docs:
+  type: bool
+  help: Include a Zensical documentation site, deployed to GitHub Pages?
+  default: true
+
+with_maths:
+  type: bool
+  help: Render maths in the docs with KaTeX?
+  when: "{{ with_docs }}"
+  default: "{{ with_docs and kind == 'research' }}"
+
+# Named for what it sets up, so that "no" reads as "no marimo", not "no
+# notebooks": non-marimo notebooks are set up by hand. Renaming a question
+# breaks `copier update`, which replays answers by name.
+#
+# Copier gives a default no way to tell `copy` from `update`, so a project
+# generated before this question existed is asked it on update (and needs
+# `--data with_marimo=true` with `--defaults`) to keep its notebooks.
+with_marimo:
+  type: bool
+  help: Include marimo notebooks (notebooks/<name>/notebook.py), checked in CI and exported into the docs?
+  default: "{{ kind == 'research' }}"
 
 
 # There are deliberately no `_tasks`: declaring any would make `--trust`
@@ -95,11 +130,13 @@ _message_after_copy: |
 
   Next:
     1. uv sync --group dev                    also writes uv.lock
-    2. uv run just                            lint, typecheck, test, docs
+    2. uv run just                            run every check
     3. git init && git add -A && git commit   (uv.lock must be committed)
+  {%- if with_docs %}
     4. Enable Pages: Settings -> Pages -> Source: GitHub Actions
+  {%- endif %}
   {%- if release == 'pypi' %}
-    5. Register a pending trusted publisher on PyPI and TestPyPI, and create
+    {{ 5 if with_docs else 4 }}. Register a pending trusted publisher on PyPI and TestPyPI, and create
        `pypi` and `testpypi` environments in the repo settings. See the header
        comment in .github/workflows/publish.yml.
   {%- endif %}
@@ -111,7 +148,10 @@ _message_after_copy: |
 
   {% endif -%}
   Then replace the placeholders the template cannot fill in for you:
+  {%- if with_docs %}
     - the `lucide/smile` logo in zensical.toml
-    - the maths section of docs/getting-started.md (and the KaTeX blocks in
-      zensical.toml, if the docs have no maths)
+  {%- endif %}
+  {%- if with_marimo %}
+    - the example notebook, notebooks/example/notebook.py
+  {%- endif %}
     - the `greet` placeholder in src/{{ package_name }}/__init__.py

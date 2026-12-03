@@ -1,41 +1,63 @@
-# Run the quick check suite: lint, typecheck, test, run examples, docs (without re-exporting the notebooks).
+# Run the quick check suite: lint, typecheck, test{% if with_marimo %}, run notebooks{% endif %}{% if with_docs %}, docs{% endif %}{% if with_marimo and with_docs %} (without re-exporting the notebooks){% endif %}.
 _:
-  @just lint typecheck test check-examples docs
+  @just lint typecheck test{% if with_marimo %} check-notebooks{% endif %}{% if with_docs %} docs{% endif %}
+{%- if with_marimo %}
 
 # Order matters: `marimo check --fix` prunes cell return tuples, which can
 # strand an import, so it must run before `ruff check --fix` reports the F401;
 # the reverse order needs two passes. Without `--strict`, `marimo check` exits 0
 # on runtime, formatting and WASM findings and fails only on a broken
 # dependency graph.
-[doc('Format and lint the package using ruff, and lint the examples using marimo.')]
+[doc('Format and lint using ruff, and lint the notebooks using marimo.')]
 [group('check')]
 lint:
   ruff format
-  marimo check --fix examples/
+  marimo check --fix notebooks/
   ruff check --fix
-  marimo check --strict examples/
+  marimo check --strict notebooks/
 
 # Variant of `lint` that doesn't cause any changes to files (for CI).
 [group('check')]
 lint-check:
   ruff format --check
   ruff check
-  marimo check --strict examples/
+  marimo check --strict notebooks/
 
 # The only gate for non-canonical cell signatures: `marimo check` reports
 # nothing about them.
-[doc("Assert the example notebooks are in marimo's canonical form.")]
+[doc("Assert the notebooks are in marimo's canonical form.")]
 [group('check')]
 check-canonical:
-  marimo check --fix examples/
-  git diff --exit-code examples/
+  marimo check --fix notebooks/
+  git diff --exit-code notebooks/
 
-# The only execution gate: `marimo-md-export` in `docs` prints an error but
-# exits 0 when a cell raises.
-[doc('Confirm the example notebooks actually run.')]
+# The only execution gate: `marimo-md-export` prints an error but exits 0 when
+# a cell raises.
+[doc('Run notebooks against the working tree. args: notebook names, all if none')]
 [group('check')]
-check-examples:
-  python examples/notebook.py
+[positional-arguments]
+check-notebooks *names:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  paths=$(just _notebook-paths "$@")
+  [[ -n $paths ]] || exit 0
+  while read -r p; do
+    just _notebook-env "$p" -- python "$p" </dev/null
+  done <<< "$paths"
+{%- else %}
+
+[doc('Format and lint using ruff.')]
+[group('check')]
+lint:
+  ruff format
+  ruff check --fix
+
+# Variant of `lint` that doesn't cause any changes to files (for CI).
+[group('check')]
+lint-check:
+  ruff format --check
+  ruff check
+{%- endif %}
 
 # Run static type checker.
 [group('check')]
@@ -50,49 +72,118 @@ test:
 # Run tests with coverage report.
 [group('test')]
 test-cov:
-  pytest --cov={{ package_name }} --cov-report=term-missing --cov-fail-under=90
+  pytest --cov={{ package_name }} --cov-report=term-missing{% if kind == 'software' %} --cov-fail-under=90{% endif %}
 
 # Run doctest examples embedded in source docstrings.
 [group('test')]
 doctest:
   pytest --doctest-modules src/{{ package_name }}
+{%- if with_marimo %}
 
-# Build the documentation using Zensical. Does not re-export the notebooks.
-[group('docs')]
-docs:
-  zensical build
-
-# Notebooks are named by stem (`notebook`) or path (`examples/notebook.py`);
-# each `examples/<stem>.py` is written to `docs/examples/<stem>.md`.
-[doc('Export example notebooks to markdown with their rendered outputs. args: notebook names, all if none')]
-[group('docs')]
+[doc('Edit a notebook in marimo, against the working tree.')]
+[group('notebooks')]
 [positional-arguments]
-docs-examples *notebooks:
+edit name:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  p=$(just _notebook-paths "$1")
+  just _notebook-env "$p" -- marimo edit --no-sandbox "$p"
+
+# Notebooks are named by directory (`example`) or path (`notebooks/example`);
+# prints `notebooks/<name>/notebook.py` for each, or for every notebook if none.
+[private]
+[positional-arguments]
+_notebook-paths *names:
   #!/usr/bin/env bash
   set -euo pipefail
   shopt -s nullglob
   names=("$@")
   if [[ $# -eq 0 ]]; then
-    names=(examples/*.py)
+    names=(notebooks/*/notebook.py)
   fi
-  paths=()
+  [[ -n ${names[*]-} ]] || exit 0
   for n in "${names[@]}"; do
-    n=$(basename "$n" .py)
-    if [[ ! -f examples/$n.py ]]; then
-      echo "no notebook examples/$n.py; available:" $(basename -s .py examples/*.py) >&2
+    n=${n%/notebook.py}
+    n=${n%/}
+    n=${n##*/}
+    if [[ ! -f notebooks/$n/notebook.py ]]; then
+      echo "no notebook notebooks/$n/notebook.py; available:" \
+        $(basename -a notebooks/*/ 2>/dev/null) >&2
       exit 1
     fi
-    paths+=("examples/$n.py")
+    echo "notebooks/$n/notebook.py"
   done
-  for p in "${paths[@]}"; do
-    marimo-md-export "$p" "docs/examples/$(basename "$p" .py).md"
-  done
-  ruff format "${paths[@]}"  # override marimo's reformatting
 
-# Serve the documentation locally with live reload. Does not re-export the notebooks.
+# Run `uv run <args>` in the environment a notebook's inline script metadata
+# declares, minus this package, which comes from the working tree instead: the
+# metadata names a published copy, which may not exist yet or be unreachable.
+# Other `[tool.uv.sources]` in the metadata are not carried over.
+[private]
+[positional-arguments]
+_notebook-env notebook *args:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  reqs=$(mktemp)
+  trap 'rm -f "$reqs"' EXIT
+  python - "$1" "{{ project_name }}" > "$reqs" <<'EOF'
+  import re
+  import sys
+  import tomllib
+
+  path, own = sys.argv[1], sys.argv[2]
+  block = re.search(
+      r"(?m)^# /// script$\s(?P<content>(^#(| .*)$\s)+)^# ///$",
+      open(path, encoding="utf-8").read(),
+  )
+  if block is None:
+      sys.exit(f"{path}: no inline script metadata (# /// script)")
+  meta = tomllib.loads(
+      "".join(
+          line[2:] if line.startswith("# ") else line[1:]
+          for line in block["content"].splitlines(keepends=True)
+      )
+  )
+
+  def norm(name):
+      return re.sub(r"[-_.]+", "-", name).lower()
+
+  for dep in meta.get("dependencies", []):
+      name = re.match(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)", dep)
+      if name is None or norm(name[1]) != norm(own):
+          print(dep)
+  EOF
+  shift
+  uv run --quiet --no-project --with-requirements "$reqs" --with-editable . "$@"
+{%- endif %}
+{%- if with_docs %}
+
+# Build the documentation using Zensical.{% if with_marimo %} Does not re-export the notebooks.{% endif %}
+[group('docs')]
+docs:
+  zensical build
+{%- if with_marimo %}
+
+# Each `notebooks/<name>/notebook.py` is written to `docs/notebooks/<name>.md`.
+[doc('Export notebooks to markdown with their rendered outputs. args: notebook names, all if none')]
+[group('docs')]
+[positional-arguments]
+docs-notebooks *names:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  paths=$(just _notebook-paths "$@")
+  [[ -n $paths ]] || exit 0
+  while read -r p; do
+    n=$(basename "$(dirname "$p")")
+    just _notebook-env "$p" --with marimo-md-export -- \
+      marimo-md-export "$p" "docs/notebooks/$n.md" </dev/null
+  done <<< "$paths"
+{%- endif %}
+
+# Serve the documentation locally with live reload.{% if with_marimo %} Does not re-export the notebooks.{% endif %}
 [group('docs')]
 docs-serve:
   zensical serve
+{%- endif %}
 
 # Pin the uv hook and uv_build to the installed uv, update the other hooks, relock.
 [group('maintain')]
@@ -136,11 +227,33 @@ release:
   [[ $(git rev-parse HEAD) == $(git rev-parse origin/main) ]] \
     || { echo "main differs from origin/main" >&2; exit 1; }
   gh auth status >/dev/null || { echo "gh is not logged in" >&2; exit 1; }
+{%- if release == 'github' and with_marimo %}
+  stale=$(grep -l "github.com/{{ github_owner }}/{{ project_name }}@v" notebooks/*/notebook.py 2>/dev/null \
+    | xargs -r grep -L "@v$v\"" || true)
+  [[ -z $stale ]] || { echo "notebooks not pinned to v$v (run \`just pin-notebooks\` and commit):" $stale >&2; exit 1; }
+{%- endif %}
   pre=()
   [[ ! $v =~ (a|b|rc)[0-9]+$ ]] || pre=(--prerelease)
   git tag -a "v$v" -m "v$v"
   git push origin "v$v"
   gh release create "v$v" --verify-tag --generate-notes ${pre[@]+"${pre[@]}"}
+{%- endif %}
+{%- if release == 'github' and with_marimo %}
+
+# A downloaded notebook installs the package from the tag its metadata names, so
+# each release moves that tag forward; `release` refuses until this is committed.
+[doc('Pin every notebook to the release tag of the current version.')]
+[group('release')]
+pin-notebooks:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  v=$(uv version --short)
+  shopt -s nullglob
+  for p in notebooks/*/notebook.py; do
+    sed -i.bak -E 's#(github\.com/{{ github_owner }}/{{ project_name }})@v[^"]*#\1@v'"$v"'#' "$p"
+    rm "$p.bak"
+  done
+  git --no-pager diff --stat -- notebooks/
 {%- endif %}
 {%- if release == 'pypi' %}
 
@@ -161,3 +274,8 @@ release-test:
   gh workflow run publish.yml -f target=testpypi
   echo "triggered TestPyPI publish of $v; follow it with: gh run watch"
 {%- endif %}
+
+# Project-specific recipes go in this file, which the template never writes, so
+# `copier update` cannot conflict with them. They are listed alongside these,
+# but cannot override them.
+import? '{{ project_name }}.just'

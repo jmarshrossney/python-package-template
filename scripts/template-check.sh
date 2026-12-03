@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
 # Render the template and run the generated project's suite.
 #
-# Usage: scripts/template-check.sh [full|github|minimal]
+# Usage: scripts/template-check.sh [full|github|minimal|research]
 #
-# Mirrors the `render` job in .github/workflows/test-template.yml. When that
-# workflow changes, change this too: a local check that is a subset of CI gives
-# false confidence.
+# The `render` job in .github/workflows/test-template.yml runs this script, so
+# the local check and CI cannot drift apart.
 set -euo pipefail
 
 variant="${1:-full}"
 case "$variant" in
-    full | github | minimal) ;;
+    full | github | minimal | research) ;;
     *)
-        echo "variant must be 'full', 'github' or 'minimal', got '$variant'" >&2
+        echo "variant must be 'full', 'github', 'minimal' or 'research', got '$variant'" >&2
         exit 2
         ;;
 esac
@@ -20,23 +19,28 @@ esac
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Renders outside the repository: the generated project's `check-canonical`
-# runs `git diff --exit-code examples/`, which from a nested render would walk
+# runs `git diff --exit-code notebooks/`, which from a nested render would walk
 # up to this repository and pass vacuously.
 dst="$(mktemp -d)"
 trap 'rm -rf "$dst"' EXIT
 
-if [ "$variant" = "full" ]; then
-    flags=(--data release=pypi --data with_cli=true --data with_license=true)
-    description="Does a thing."
-elif [ "$variant" = "github" ]; then
+# Named profiles, not the full product of the questions.
+all_on=(--data with_cli=true --data with_license=true --data with_docs=true
+    --data with_maths=true --data with_marimo=true)
+description="Does a thing."
+case "$variant" in
+    full) flags=(--data kind=software --data release=pypi "${all_on[@]}") ;;
     # Differs from full only in `release`, so a failure points at that axis.
-    flags=(--data release=github --data with_cli=true --data with_license=true)
-    description="Does a thing."
-else
-    flags=(--data release=none --data with_cli=false --data with_license=false)
-    # No full stop: the module docstring must add one, or ruff's D415 fails.
-    description="Does a thing"
-fi
+    github) flags=(--data kind=software --data release=github "${all_on[@]}") ;;
+    minimal)
+        flags=(--data kind=software --data release=none --data with_cli=false
+            --data with_license=false --data with_docs=false --data with_marimo=false)
+        # No full stop: the module docstring must add one, or ruff's D415 fails.
+        description="Does a thing"
+        ;;
+    # Everything else from the `kind` defaults: no release, no licence.
+    research) flags=(--data kind=research) ;;
+esac
 
 # Rendered from `.` inside the repository, exactly as CI does, not from an
 # absolute path: Copier records the source in .copier-answers.yml, and an
@@ -75,29 +79,7 @@ if grep -rn 'jmarshrossney' . --exclude-dir=.git --exclude=uv.lock \
     fail=1
 fi
 
-if [ "$variant" = "full" ]; then
-    test -f .github/workflows/publish.yml
-    grep -q 'TestPyPI' AGENTS.md
-else
-    test ! -e .github/workflows/publish.yml
-    # Not `! grep`: a negated command never trips `set -e`.
-    if grep -n 'TestPyPI' AGENTS.md; then exit 1; fi
-fi
-if [ "$variant" = "minimal" ]; then
-    if grep -n '^release:' justfile; then exit 1; fi
-    grep -q '^  push:' .github/workflows/docs.yml
-    test ! -e src/demo_pkg/cli.py
-    test ! -e tests/test_cli.py
-    test ! -e LICENSE
-    grep -q '^license = "LicenseRef-TODO-CHOOSE-A-LICENSE"$' pyproject.toml
-else
-    grep -q '^release:' justfile
-    grep -q '^  release:' .github/workflows/docs.yml
-    test -f src/demo_pkg/cli.py
-    test -f tests/test_cli.py
-    test -f LICENSE
-    grep -q '^license = "MIT"$' pyproject.toml
-fi
+"$root/scripts/assert-profile.sh" "$variant"
 
 [ "$fail" -eq 0 ] || exit 1
 
@@ -107,16 +89,21 @@ git init -q .
 git add -A
 uv sync --group dev
 uv run just lint-check
-uv run just check-canonical
 uv run just typecheck
 uv run just test-cov
-uv run just check-examples
+if [ "$variant" != "minimal" ]; then
+    uv run just check-canonical
+    uv run just check-notebooks
+    # The docs workflow's two steps: export through the overlay, then build.
+    uv run just docs-notebooks
+    uv run just docs
+fi
 uv build
 # The generated CI's `smoke` job: the built wheel installs and runs on its own.
 uv run --isolated --no-project --with dist/*.whl python -c "import demo_pkg"
-if [ "$variant" != "minimal" ]; then
-    uv run --isolated --no-project --with dist/*.whl demo-pkg --help
-fi
+case "$variant" in
+    full | github) uv run --isolated --no-project --with dist/*.whl demo-pkg --help ;;
+esac
 # Last, because it rewrites pins and relocks. Cutoff lifted as in CI.
 if [ "$variant" = "full" ]; then
     UV_EXCLUDE_NEWER="$(date -u +%F)" uv run just bump

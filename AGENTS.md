@@ -15,14 +15,16 @@ The generated project lives under `template/`; there is no package to lint or te
 ## Verification
 
 ```sh
-just template-check           # full variant: release=pypi, all flags on
-just template-check github    # release=github, all flags on
-just template-check minimal   # release=none, all flags off
-just template-check-all       # all three
+just template-check           # full: kind=software, release=pypi, every feature on
+just template-check github    # as full, release=github
+just template-check minimal   # kind=software, release=none, every feature off
+just template-check research  # kind=research, everything else from its defaults
+just template-check-all       # all four
 ```
 
-This mirrors the `render` job in `.github/workflows/test-template.yml`, rendering to a temp directory outside the repository.
-Keep the two in step; a local check that is a subset of CI gives false confidence.
+The `render` job in `.github/workflows/test-template.yml` runs the same script, `scripts/template-check.sh`, so the local check and CI cannot drift apart.
+It renders to a temp directory outside the repository, and asserts the profile's files with `scripts/assert-profile.sh`, which also fails if the generated `AGENTS.md`, `README.md` or `CONTRIBUTING.md` mentions a `just` recipe the rendered justfile lacks.
+The profiles are named combinations, not the full product of the questions; add one when a combination changes which files exist.
 
 By hand, if you need to poke at the result:
 
@@ -42,6 +44,7 @@ It is also what makes Copier pick up uncommitted changes, hence the dirty-state 
 `rendered/` and `rendered-*/` are gitignored.
 Render from `.` rather than an absolute path: Copier records the source in `.copier-answers.yml`, and an absolute path containing the owner's name trips CI's leak check.
 Test all three `release` values; `just template-check-all` pairs them with the feature flags as CI does.
+Every conditional feature must be conditional in `AGENTS.md.jinja`, `README.md.jinja`, `CONTRIBUTING.md` and `_message_after_copy` too, or generated guidance goes stale silently.
 CI also checks that rendered output contains no Jinja delimiters or `python_package_template`.
 
 ### Testing `copier update`

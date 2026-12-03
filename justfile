@@ -3,12 +3,12 @@
 _default:
     @just --list
 
-# Render the template and run the generated project's suite. variant: full|github|minimal
+# Render the template and run the generated project's suite. variant: full|github|minimal|research
 template-check variant="full":
     @scripts/template-check.sh {{ variant }}
 
 # Run template-check for every variant.
-template-check-all: (template-check "full") (template-check "github") (template-check "minimal")
+template-check-all: (template-check "full") (template-check "github") (template-check "minimal") (template-check "research")
 
 # Render the latest tag and `copier update` it to the working tree. args: extra copier args for the old render
 [positional-arguments]

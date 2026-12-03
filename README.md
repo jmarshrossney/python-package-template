@@ -24,7 +24,7 @@ uv sync
 uv run just
 ```
 
-Finally, enable Pages under **Settings → Pages → Source: GitHub Actions**.
+Finally, unless you answered no to `with_docs`, enable Pages under **Settings → Pages → Source: GitHub Actions**.
 With `release` set to `pypi` or `github`, docs deploy when a release is published, from the release's tag, which the `github-pages` environment rejects by default.
 Allow tags too:
 
@@ -51,9 +51,13 @@ With `with_license=false` no `LICENSE` is written and the `license` field is set
 | `author_name` | — | |
 | `author_email` | — | |
 | `copyright_holder` | `author_name` | LICENSE and docs footer |
-| `with_license` | `true` | An MIT LICENSE. False leaves a loud placeholder instead |
-| `release` | `pypi` | `pypi`: `just release` and a PyPI publishing workflow. `github`: `just release` only; users install a tag. `none`: no release process; docs deploy from `main` |
+| `kind` | `software` | `research`: shared code for notebooks and scripts, never released. Sets the defaults below, drops CONTRIBUTING.md and the 90% coverage gate, and tests one Python in CI |
+| `with_license` | `true` for software | An MIT LICENSE. False leaves a loud placeholder instead |
+| `release` | `pypi` | Software only. `pypi`: `just release` and a PyPI publishing workflow. `github`: `just release` only; users install a tag. `none`: no release process; docs deploy from `main` |
 | `with_cli` | `false` | A Typer entry point, with tests |
+| `with_docs` | `true` | A Zensical site with an API reference, deployed to GitHub Pages. Answer no when another tool, such as a Quarto site, owns Pages |
+| `with_maths` | `true` for research | KaTeX in the docs |
+| `with_marimo` | `true` for research | marimo notebooks in `notebooks/<name>/notebook.py`, linted, run in CI, and exported into the docs. Non-marimo notebooks are out of scope: answer no and set them up by hand |
 
 Answer non-interactively by passing any of them with `--data`:
 
@@ -83,6 +87,12 @@ To pull in later template changes:
 copier update
 ```
 
+Run it interactively when the template has added questions, so you are asked them.
+Copier gives a default no way to tell an update from a fresh copy, so `--defaults` answers a new question as for a new project.
+For a project made before `with_docs`, `with_maths` and `with_marimo` existed, that means a software project loses its example notebook and KaTeX unless you pass `--data with_marimo=true --data with_maths=true`.
+
+Project-specific `just` recipes go in `<project_name>.just`, which the generated justfile imports and the template never writes, so updates cannot conflict with them.
+
 ## What's in the generated project
 
 | Tool | Role | Config |
@@ -92,9 +102,9 @@ copier update
 | [ruff](https://docs.astral.sh/ruff/) | Format + lint | `[tool.ruff]` |
 | [pyright](https://github.com/microsoft/pyright) | Static type checking | `[tool.pyright]` |
 | [pytest](https://pytest.org/) | Tests, coverage | `[tool.pytest]` |
-| [zensical](https://zensical.org/) | Documentation site | `zensical.toml` |
-| [mkdocstrings](https://mkdocstrings.github.io/) | API reference from docstrings | `zensical.toml` |
-| [marimo](https://marimo.io/) + [marimo-md-export](https://github.com/jmarshrossney/marimo-md-export) | Executable example notebooks in the docs | `examples/` |
+| [zensical](https://zensical.org/) | Documentation site (`with_docs`) | `zensical.toml` |
+| [mkdocstrings](https://mkdocstrings.github.io/) | API reference from docstrings (`with_docs`) | `zensical.toml` |
+| [marimo](https://marimo.io/) + [marimo-md-export](https://github.com/jmarshrossney/marimo-md-export) | Notebooks with inline script metadata, run against the working tree and exported into the docs | `notebooks/` |
 | [pre-commit](https://pre-commit.com/) | uv-lock, ruff, pyright, [desphinx](https://github.com/jmarshrossney/desphinx) on commit | `.pre-commit-config.yaml` |
 | GitHub Actions | CI, Pages deploy, PyPI publish | `.github/workflows/` |
 

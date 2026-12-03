@@ -14,12 +14,18 @@ copyright = """
 Copyright &copy; {{ "%Y" | strftime }} {{ copyright_holder }}
 """
 
+# Decisions are for maintainers, and GitHub renders them where they sit.
+exclude_docs = "adr/"
+
 nav = [
   { "Home" = "index.md" },
-  { "Getting started" = "getting-started.md" },
-  { "Example" = "examples/notebook.md" },
+{%- if with_marimo %}
+  { "Example" = "notebooks/example.md" },
+{%- endif %}
   { "API Reference" = "api.md" },
 ]
+
+{%- if with_maths %}
 
 # Math rendering with KaTeX.
 #
@@ -30,8 +36,6 @@ nav = [
 # the initial load. It must be listed *before* the KaTeX bundles -- the
 # subscription is only registered here, and fires later, by which point
 # `renderMathInElement` is defined.
-#
-# Delete all three blocks below (plus `arithmatex`) if the docs have no maths.
 extra_javascript = [
     "_static/js/katex.js",
     "https://unpkg.com/katex@0/dist/katex.min.js",
@@ -40,6 +44,7 @@ extra_javascript = [
 extra_css = [
     "https://unpkg.com/katex@0/dist/katex.min.css",
 ]
+{%- endif %}
 
 [project.theme]
 
@@ -90,10 +95,12 @@ link = "https://github.com/{{ github_owner }}"
 [project.markdown_extensions.md_in_html]
 [project.markdown_extensions.toc]
 permalink = true
+{%- if with_maths %}
 [project.markdown_extensions.pymdownx.arithmatex]
 # `generic = true` emits renderer-agnostic markup for KaTeX to pick up at
 # runtime -- see the `extra_javascript` comment above.
 generic = true
+{%- endif %}
 [project.markdown_extensions.pymdownx.betterem]
 [project.markdown_extensions.pymdownx.caret]
 [project.markdown_extensions.pymdownx.details]

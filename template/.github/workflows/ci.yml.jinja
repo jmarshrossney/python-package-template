@@ -15,14 +15,21 @@ jobs:
       # `dev` includes rust-just, so `just` is available via `uv run just`.
       - run: uv sync --group dev --locked
       - run: uv run just lint-check
+{%- if with_marimo %}
       - run: uv run just check-canonical
+{%- endif %}
       - run: uv run just typecheck
 
   test:
     runs-on: ubuntu-latest
     strategy:
       matrix:
+{%- if kind == 'software' %}
         python-version: ["3.12", "3.13", "3.14", "3.15"]
+{%- else %}
+        # Research code runs on one interpreter, so it is tested on that one.
+        python-version: ["3.12"]
+{%- endif %}
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v8.1.0
@@ -30,8 +37,10 @@ jobs:
           python-version: {% raw %}${{ matrix.python-version }}{% endraw %}
       - run: uv sync --group dev --locked
       - run: uv run just test-cov
+{%- if with_marimo %}
       # Neither linting nor the docs export fails on a notebook that raises.
-      - run: uv run just check-examples
+      - run: uv run just check-notebooks
+{%- endif %}
 
   smoke:
     # Install the built wheel rather than the source tree, so a file missing
