@@ -80,8 +80,8 @@ case "$profile" in
 esac
 
 case "$profile" in
-    full) has .github/workflows/publish.yml ; contains AGENTS.md 'TestPyPI' ;;
-    *) lacks .github/workflows/publish.yml ; omits AGENTS.md 'TestPyPI' ;;
+    full) has .github/workflows/publish.yml ; contains CONTRIBUTING.md 'TestPyPI' ;;
+    *) lacks .github/workflows/publish.yml ; [ ! -e CONTRIBUTING.md ] || omits CONTRIBUTING.md 'TestPyPI' ;;
 esac
 
 # How a notebook's metadata names the package follows `release`.

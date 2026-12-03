@@ -31,9 +31,24 @@ uvx copier copy --defaults --vcs-ref="$tag" \
 sed -i.bak "s|^_src_path: .*|_src_path: $root|" "$dst/.copier-answers.yml"
 rm "$dst/.copier-answers.yml.bak"
 
+cd "$dst"
+
+# Starter files belong to the project once copied (see `_exclude` in
+# copier.yml). Edit every one, delete the last, and the update below must leave
+# each exactly as the project has it.
+starters=(README.md AGENTS.md docs/index.md docs/api.md src/demo_pkg/__init__.py
+    src/demo_pkg/cli.py tests/test_init.py tests/test_cli.py
+    notebooks/example/notebook.py)
+present=()
+for f in "${starters[@]}"; do
+    if [ -e "$f" ]; then present+=("$f"); fi
+done
+for f in "${present[@]}"; do echo "# edited by the project" >> "$f"; done
+deleted="${present[${#present[@]}-1]}"
+rm "$deleted"
+
 # `update` refuses a destination that is not a clean git repository. The
 # identity and signing flags keep this independent of the user's git config.
-cd "$dst"
 git init -q
 git add -A
 git -c user.name=scratch -c user.email=scratch@example.com \
@@ -43,6 +58,16 @@ git -c user.name=scratch -c user.email=scratch@example.com \
 # exercises a default derived from an old answer. The dirty-state warning
 # from --vcs-ref=HEAD is expected.
 uvx copier update --defaults --vcs-ref=HEAD
+
+if ! git diff --quiet HEAD -- "${present[@]}"; then
+    git --no-pager diff HEAD -- "${present[@]}"
+    echo "error: the update changed a starter file" >&2
+    exit 1
+fi
+if [ -e "$deleted" ]; then
+    echo "error: the update recreated $deleted, which the project deleted" >&2
+    exit 1
+fi
 
 # Includes .copier-answers.yml, which shows how the answers were replayed.
 git --no-pager diff
