@@ -59,6 +59,36 @@ jobs:
       # so a uv minor younger than a week does not fail unrelated PRs.
       - run: scripts/template-check.sh ${{ matrix.variant }}
 
+  # `copier update` is how existing projects receive a change, so it is tested
+  # as they meet it: from the latest tag, and from v0.3.1, the oldest version a
+  # project is on, which predates most of the files later releases add. The
+  # script edits every starter file and deletes one, and fails if the update
+  # touched a starter or left any other file different from a fresh render.
+  update:
+    name: update from ${{ matrix.from || 'latest tag' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        from: ["", v0.3.1]
+    env:
+      OLD_TAG: ${{ matrix.from }}
+      # Copier commits in scratch repositories during an update.
+      GIT_AUTHOR_NAME: ci
+      GIT_AUTHOR_EMAIL: ci@example.com
+      GIT_COMMITTER_NAME: ci
+      GIT_COMMITTER_EMAIL: ci@example.com
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # The old render is a tag.
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v8.1.0
+      # Every flag on, so every starter and every conditional file is covered.
+      - run: >-
+          scripts/template-update-check.sh
+          --data with_cli=true --data with_marimo=true --data with_maths=true
+
   # `render` resolves against the index as it was a week ago, because the
   # generated pyproject.toml sets `[tool.uv] exclude-newer = "1 week"`. This
   # job lifts that cutoff, so it sees new releases roughly a week before any
