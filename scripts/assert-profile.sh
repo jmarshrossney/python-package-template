@@ -32,7 +32,7 @@ case "$profile" in
         contains pyproject.toml '^license = "MIT"$'
         has CONTRIBUTING.md
         contains justfile '^release:'
-        contains justfile -- '--cov-fail-under=90'
+        contains justfile '--cov-fail-under=90'
         contains .github/workflows/ci.yml '"3.12", "3.13", "3.14", "3.15"'
         contains .github/workflows/docs.yml '^  release:'
         has docs/_static/js/katex.js

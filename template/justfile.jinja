@@ -42,7 +42,7 @@ check-notebooks *names:
   paths=$(just _notebook-paths "$@")
   [[ -n $paths ]] || exit 0
   while read -r p; do
-    just _notebook-env "$p" -- python "$p"
+    just _notebook-env "$p" -- python "$p" </dev/null
   done <<< "$paths"
 {%- else %}
 
@@ -101,6 +101,7 @@ _notebook-paths *names:
   if [[ $# -eq 0 ]]; then
     names=(notebooks/*/notebook.py)
   fi
+  [[ -n ${names[*]-} ]] || exit 0
   for n in "${names[@]}"; do
     n=${n%/notebook.py}
     n=${n%/}
@@ -174,7 +175,7 @@ docs-notebooks *names:
   while read -r p; do
     n=$(basename "$(dirname "$p")")
     just _notebook-env "$p" --with marimo-md-export -- \
-      marimo-md-export "$p" "docs/notebooks/$n.md"
+      marimo-md-export "$p" "docs/notebooks/$n.md" </dev/null
   done <<< "$paths"
 {%- endif %}
 

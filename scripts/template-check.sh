@@ -3,9 +3,8 @@
 #
 # Usage: scripts/template-check.sh [full|github|minimal|research]
 #
-# Mirrors the `render` job in .github/workflows/test-template.yml. When that
-# workflow changes, change this too: a local check that is a subset of CI gives
-# false confidence.
+# The `render` job in .github/workflows/test-template.yml runs this script, so
+# the local check and CI cannot drift apart.
 set -euo pipefail
 
 variant="${1:-full}"
@@ -25,8 +24,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 dst="$(mktemp -d)"
 trap 'rm -rf "$dst"' EXIT
 
-# Named profiles, not the full product of the questions. Keep in step with
-# the `Render` step of .github/workflows/test-template.yml.
+# Named profiles, not the full product of the questions.
 all_on=(--data with_cli=true --data with_license=true --data with_docs=true
     --data with_maths=true --data with_marimo=true)
 description="Does a thing."

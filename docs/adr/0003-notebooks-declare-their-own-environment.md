@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Accepted |
-| **Date** | 2026-12-04 |
+| **Date** | 2026-12-03 |
 
 Results below were measured with uv 0.13.7, marimo 0.26.0 and marimo-md-export 0.10.1.
 

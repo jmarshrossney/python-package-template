@@ -12,7 +12,8 @@ Install the project and its development dependencies with
 uv sync
 ```
 
-A [`justfile`](justfile) provides the common tasks. Run the checks{% if with_docs %} and build the docs{% endif %}{% if with_marimo and with_docs %}, without re-exporting the notebooks,{% endif %} with
+A [`justfile`](justfile) provides the common tasks.
+Run the checks{% if with_docs %} and build the docs{% endif %}{% if with_marimo and with_docs %}, without re-exporting the notebooks,{% endif %} with
 
 ```sh
 uv run just
@@ -56,14 +57,15 @@ Consider installing [`pre-commit`](https://pre-commit.com/) so that the hooks in
 uv tool install pre-commit
 pre-commit install
 ```
-
 {%- if with_marimo %}
+
 ## Notebooks
 
 Each [marimo](https://marimo.io/) notebook lives in its own directory, `notebooks/<name>/notebook.py`, and lists its own dependencies, this package included, in its inline script metadata.
 Edit one with `just edit <name>`, which installs this package from your working tree rather than the published copy the metadata names.
-{% endif %}
+{%- endif %}
 {%- if with_docs %}
+
 ## Documentation
 
 The documentation is built with [Zensical](https://zensical.org/) from the Markdown in `docs/`, plus an API reference generated from docstrings by [mkdocstrings](https://mkdocstrings.github.io/).
@@ -75,7 +77,8 @@ Edit the notebook, not the Markdown.
 {%- endif %}
 
 Preview the site locally with `just docs-serve`.
-{% endif %}
+{%- endif %}
+
 ## Style
 
 - Ruff enforces formatting and lint; see `[tool.ruff]` in `pyproject.toml`.
