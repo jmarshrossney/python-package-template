@@ -3,6 +3,10 @@
 ## Project overview
 
 `{{ project_name }}` — {{ project_description }}
+{%- if kind == 'research' %}
+
+A research project: the package holds code shared by the notebooks and scripts, and is never released.
+{%- endif %}
 
 ## Source layout
 
@@ -13,10 +17,17 @@ src/{{ package_name }}/
   cli.py           — Typer entry point
 {%- endif %}
 tests/             — one test file per module
-examples/          — marimo notebooks, exported into docs/ by `just docs-examples`
-docs/              — hand-written Markdown + generated examples/
+{%- if with_marimo %}
+notebooks/<name>/  — one marimo notebook per directory, notebook.py{% if with_docs %}, exported into docs/ by `just docs-notebooks`{% endif %}
+{%- endif %}
+{%- if with_docs %}
+docs/              — hand-written Markdown{% if with_marimo %} + generated notebooks/{% endif %}
+docs/adr/          — design decisions, excluded from the site
 site/              — built documentation output (gitignored)
+{%- endif %}
 ```
+
+Scripts{% if with_marimo %} that are not marimo notebooks{% endif %} go in `scripts/`, which needs no configuration: ruff lints it, and docstrings are required in `src/` only.
 
 ## Commands
 
@@ -24,22 +35,57 @@ All via `just`, prefixed with `uv run` unless the virtual environment is activat
 
 | Command | What it does |
 |---|---|
-| `just` | lint → typecheck → test → check-examples → docs, in order; does not re-export the notebooks |
+| `just` | lint → typecheck → test{% if with_marimo %} → check-notebooks{% endif %}{% if with_docs %} → docs{% endif %}, in order{% if with_marimo and with_docs %}; does not re-export the notebooks{% endif %} |
+{%- if with_marimo %}
 | `just lint` | `ruff format` + `marimo check --fix` + `ruff check --fix` + `marimo check --strict` |
+{%- else %}
+| `just lint` | `ruff format` + `ruff check --fix` |
+{%- endif %}
 | `just lint-check` | Non-mutating variant for CI |
+{%- if with_marimo %}
 | `just check-canonical` | Applies `marimo check --fix` and asserts the tree is clean |
-| `just check-examples` | `python examples/notebook.py` — the only gate that executes cells |
+| `just check-notebooks [name...]` | Runs the named notebooks (default all) against the working tree — the only gate that executes cells |
+| `just edit <name>` | Opens `notebooks/<name>/notebook.py` in marimo, against the working tree |
+{%- endif %}
 | `just typecheck` | `pyright` |
 | `just test` | `pytest` |
-| `just test-cov` | `pytest` with coverage, `--cov-fail-under=90` |
+| `just test-cov` | `pytest` with coverage{% if kind == 'software' %}, `--cov-fail-under=90`{% endif %} |
 | `just doctest` | Doctests in `src/` |
-| `just docs-examples [name...]` | Export the named notebooks (default all) to `docs/examples/` |
-| `just docs` | `zensical build`; does not re-export, so run `docs-examples` after editing `examples/` |
+{%- if with_docs %}
+{%- if with_marimo %}
+| `just docs-notebooks [name...]` | Export the named notebooks (default all) to `docs/notebooks/` |
+| `just docs` | `zensical build`; does not re-export, so run `docs-notebooks` after editing `notebooks/` |
+{%- else %}
+| `just docs` | `zensical build` |
+{%- endif %}
+{%- endif %}
 {%- if release != 'none' %}
 | `just release` | Tag the `pyproject.toml` version and publish a GitHub release for it{% if release == 'pypi' %}, publishing to PyPI{% endif %} |
 {%- endif %}
+{%- if release == 'github' and with_marimo %}
+| `just pin-notebooks` | Point every notebook's metadata at the tag of the current version |
+{%- endif %}
 
 Setup: `uv sync`.
+
+Project-specific recipes go in `{{ project_name }}.just`, which the justfile imports if it exists and the template never writes, so `copier update` cannot conflict with them.
+Recipes there cannot override the ones in `justfile`; editing a template recipe instead is allowed, but expect a conflict on the next `copier update`.
+{%- if with_marimo %}
+
+## Notebooks
+
+`notebooks/` holds marimo notebooks only, one per directory: `marimo check --strict` fails on any other `.py` file.
+
+Each notebook starts with inline script metadata (PEP 723) listing everything it needs, this package included{% if release == 'pypi' %} as a PyPI floor{% elif release == 'github' %} pinned to a release tag{% else %} from git{% endif %}, so a downloaded copy runs with `uv run notebook.py` without a checkout.
+That metadata is the notebook's only dependency list: there is no dependency group for notebooks.
+The recipes (`check-notebooks`, `edit`{% if with_docs %}, `docs-notebooks`{% endif %}) run a notebook in the environment its metadata declares, with this package installed from the working tree in place of the copy the metadata names.
+So do not run notebooks with `python notebook.py` or `marimo edit` in the project environment, which ignores the metadata, nor with `uv run notebook.py` or `--sandbox` during development, which ignore the working tree.
+{%- if release == 'github' %}
+
+Before a release, `just pin-notebooks` moves every notebook's tag to the version being released; commit it with the version bump.
+`just release` refuses until that is done.
+{%- endif %}
+{%- endif %}
 {%- if release != 'none' %}
 
 ## Releasing
@@ -49,22 +95,26 @@ Every PR merges to `main`; a release is a tag on it, made by the maintainer only
 Nothing is published to PyPI; users install a tag from GitHub.
 {%- endif %}
 
-1. `uv version --bump rc` (`0.2.0.dev1` → `0.2.0rc1`, `0.2.0rc1` → `0.2.0rc2`), or `--bump stable` for a full release, and commit it to `main`.
+1. `uv version --bump rc` (`0.2.0.dev1` → `0.2.0rc1`, `0.2.0rc1` → `0.2.0rc2`), or `--bump stable` for a full release, {% if release == 'github' and with_marimo %}then `just pin-notebooks`, {% endif %}and commit it to `main`.
 2. `just release`, which refuses a dev version, a dirty tree, or a `main` that differs from `origin/main`.
 3. After a full release, `uv version --bump minor --bump dev` and commit, so a git install of `main` does not report the released version.
    After a pre-release, `main` keeps reporting the rc version until the next bump; that is accepted.
 
 {% if release == 'pypi' -%}
 A pre-release lets downstream projects test unreleased work from PyPI, by asking for it explicitly (`>=0.2.0rc1`), while everyone else keeps the last stable release.
-
-The docs site deploys only on a stable release, so it documents what PyPI serves.
 {%- else -%}
 A pre-release lets downstream projects test unreleased work by pinning its tag (`@v0.2.0rc1`), while everyone else keeps the last stable release.
+{%- endif %}
+{%- if with_docs %}
 
+{% if release == 'pypi' -%}
+The docs site deploys only on a stable release, so it documents what PyPI serves.
+{%- else -%}
 The docs site deploys only on a stable release, so it documents the latest one.
 {%- endif %}
 To rebuild a release's docs: `gh workflow run docs.yml -f ref=v0.2.0`.
 Running it without `ref` deploys `main`, so the site then documents unreleased work; to publish a docs fix properly, release a patch.
+{%- endif %}
 {%- if release == 'pypi' %}
 
 TestPyPI is manual only (Actions → "Publish to PyPI" → testpypi), as a dry run after changing the publish workflow or the build.
@@ -73,15 +123,18 @@ TestPyPI is manual only (Actions → "Publish to PyPI" → testpypi), as a dry r
 
 ## Toolchain
 
-uv (packaging), just (tasks), ruff (format + lint), pyright (types), pytest (tests), zensical + mkdocstrings (docs), marimo + marimo-md-export (example notebooks), pre-commit, GitHub Actions.
+uv (packaging), just (tasks), ruff (format + lint), pyright (types), pytest (tests){% if with_docs %}, zensical + mkdocstrings (docs){% endif %}{% if with_marimo %}, marimo{% if with_docs %} + marimo-md-export{% endif %} (notebooks){% endif %}, pre-commit, GitHub Actions.
 
 ## Conventions
 
 - Ruff `select` is explicit, never left to defaults — see the comment in `pyproject.toml`.
-- Docstrings are required in `src/` (google convention) and exempt in `tests/` and `examples/`.
-- Docstrings and comments are Markdown, rendered by mkdocstrings, never reST/Sphinx; the desphinx pre-commit hook enforces this.
-- `docs/examples/` is **generated**; edit `examples/notebook.py` instead.
-- `docs-examples` reads every word after it as a notebook name, so `just docs-examples docs` fails with `no notebook examples/docs.py`; run `just docs-examples && just docs`.
+- Docstrings are required in `src/` (google convention) and exempt everywhere else.
+- Docstrings and comments are Markdown{% if with_docs %}, rendered by mkdocstrings{% endif %}, never reST/Sphinx; the desphinx pre-commit hook enforces this.
+- Other tools add their own workflow file under `.github/workflows/` rather than jobs in `ci.yml`.
+{%- if with_marimo and with_docs %}
+- `docs/notebooks/` is **generated**; edit `notebooks/<name>/notebook.py` instead.
+- `docs-notebooks` reads every word after it as a notebook name, so `just docs-notebooks docs` fails with `no notebook notebooks/docs/notebook.py`; run `just docs-notebooks && just docs`.
+{%- endif %}
 - The uv-pre-commit rev and the `uv_build` range in `[build-system]` must stay in step: the range is the rev's whole minor, `>=X.Y.0,<X.(Y+1).0`.
   `just bump` sets both from the installed uv after `uv self update`, updates the ruff, pyright and desphinx hooks, relocks, and checks that `uv_build` still resolves under `exclude-newer`.
   The `[dependency-groups]` bounds are floors and are not bumped; see the comment above them.
@@ -91,11 +144,13 @@ uv (packaging), just (tasks), ruff (format + lint), pyright (types), pytest (tes
 The answers are in `.copier-answers.yml`. `copier update` pulls later template
 changes in; it uses that file to replay the original answers, so keep it
 committed and don't hand-edit it.
+{%- if with_marimo %}
 
 ## marimo ↔ ruff interaction
 
 Verified against marimo 0.23.16 / ruff 0.16.1.
 
 - Do not reorder `lint` or drop `--strict` from `marimo check`; the comment above the recipe explains why.
-- `check-canonical` and `check-examples` are the only gates for cell signatures and for cells that raise; see their comments.
-- Do not remove the `examples/**` per-file-ignores in `pyproject.toml`; several stop ruff and marimo undoing each other's fixes.
+- `check-canonical` and `check-notebooks` are the only gates for cell signatures and for cells that raise; see their comments.
+- Do not remove the `notebooks/**` per-file-ignores in `pyproject.toml`; several stop ruff and marimo undoing each other's fixes.
+{%- endif %}

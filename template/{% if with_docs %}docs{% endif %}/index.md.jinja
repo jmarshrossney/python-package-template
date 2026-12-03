@@ -7,7 +7,8 @@ Built with
 [just](https://just.systems/),
 [ruff](https://docs.astral.sh/ruff/),
 [pyright](https://github.com/microsoft/pyright),
-[pytest](https://pytest.org/) and
+[pytest](https://pytest.org/){% if with_marimo %},
+[marimo](https://marimo.io/){% endif %} and
 [zensical](https://zensical.org/).
 
 ## Installation
@@ -36,5 +37,9 @@ from {{ package_name }} import greet
 greet("world")
 ```
 
-See [Getting started](getting-started.md) for more, the [example](examples/notebook.md)
-for a worked notebook, and the [API reference](api.md) for the full interface.
+{% if with_marimo -%}
+See the [example](notebooks/example.md) for a worked notebook, and the
+[API reference](api.md) for the full interface.
+{%- else -%}
+See the [API reference](api.md) for the full interface.
+{%- endif %}

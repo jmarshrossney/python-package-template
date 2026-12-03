@@ -38,9 +38,15 @@ classifiers = [
 ]
 
 [project.urls]
+{%- if with_docs %}
 Homepage = "https://{{ github_owner|lower }}.github.io/{{ project_name }}"
+{%- else %}
+Homepage = "https://github.com/{{ github_owner }}/{{ project_name }}"
+{%- endif %}
 Repository = "https://github.com/{{ github_owner }}/{{ project_name }}"
+{%- if with_docs %}
 Documentation = "https://{{ github_owner|lower }}.github.io/{{ project_name }}"
+{%- endif %}
 {% if with_cli %}
 [project.scripts]
 {{ project_name }} = "{{ package_name }}.cli:app"
@@ -53,22 +59,26 @@ Documentation = "https://{{ github_owner|lower }}.github.io/{{ project_name }}"
 # So these want to be low. Raise one only to reach a feature you need.
 [dependency-groups]
 dev = [
+{%- if with_marimo %}
+    # For `marimo check`. Notebooks run in the environment their own inline
+    # script metadata declares, so their dependencies are not listed here.
+    "marimo>=0.23.16",
+{%- endif %}
     "pre-commit>=4.6.1",
     "pyright>=1.1.411",
     "ruff>=0.16.1",
     "rust-just>=1.57.0",
+{%- if with_docs %}
     {include-group = "docs"},
+{%- endif %}
     {include-group = "test"},
 ]
+{%- if with_docs %}
 docs = [
-    "marimo>=0.23.16",
-    "marimo-md-export>=0.10.0",
     "mkdocstrings-python>=2.0.5",
     "zensical>=0.0.52",
-    {include-group = "examples"},
 ]
-# Dependencies needed to *run* the example notebooks, but not to use the package.
-examples = []
+{%- endif %}
 test = [
     "coverage>=7.15.2",
     "pytest>=9.1.1",
@@ -105,26 +115,25 @@ select = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# Exempt tests from docstring requirements.
-"tests/**" = ["D", "E501"]
+# Docstrings are required in the package only. A negated pattern, so tests,
+# notebooks and any hand-made scripts/ are exempt without being named here.
+"!src/**" = ["D"]
+"tests/**" = ["E501"]
+{%- if with_marimo %}
 # Marimo notebooks are generated dataflow descriptions, not hand-written
 # modules, so several rules encode assumptions that are false for them:
 #   B018    a bare trailing expression IS the cell's output mechanism.
 #   E501    long prose/URLs inside mo.md() cannot be rewrapped by ruff format,
 #           and a `# noqa` after the closing quotes flip-flops forever
 #           (marimo strips the two spaces, ruff format restores them).
-#   D100    notebooks are not modules and have no module docstring.
-#   D103    cell functions are machine-generated and undocumented.
 #   F841    exploratory cells leave unused variables around.
 #   RUF001  prose contains en dashes; RUF003 contains Greek letters.
 # Pre-emptive, and only active if "PL" is ever added to select above:
 #   PLR1711 ruff deletes the bare `return` that ends every cell and
 #           `marimo check --fix` re-adds it -- an infinite flip-flop.
 #   PLC0415 notebook imports live inside cells by design.
-"examples/**" = [
+"notebooks/**" = [
     "B018",
-    "D100",
-    "D103",
     "E501",
     "F841",
     "RUF001",
@@ -132,6 +141,7 @@ select = [
     "PLR1711",
     "PLC0415",
 ]
+{%- endif %}
 {%- if with_cli %}
 # Typer CLI modules use typer.Option()/Argument() in signature defaults.
 "src/{{ package_name }}/cli.py" = ["B008"]
@@ -146,7 +156,3 @@ convention = "google"
 # [dependency-groups] must be at or below the version that existed a week ago,
 # or resolution fails outright.
 exclude-newer = "1 week"
-# Exempt marimo-md-export from the cutoff: it is the one dependency here whose
-# releases are worth picking up the day they land, because the docs export
-# depends on it closely.
-exclude-newer-package = { marimo-md-export = false }
