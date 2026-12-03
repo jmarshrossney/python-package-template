@@ -57,9 +57,12 @@ CI does not cover it.
 ```sh
 just template-update-check                        # latest tag, default answers
 just template-update-check --data release=github  # old answers whose handling changed
+OLD_TAG=v0.3.1 just template-update-check         # from an older tag
 ```
 
-It renders the latest tag, edits every starter file and deletes one, updates it to the working tree, fails if the update touched a starter, and prints the diff, including `.copier-answers.yml`.
+It renders the latest tag, edits every starter file and deletes one, and updates it to the working tree.
+It fails if the update touched a starter, or left any other file different from a fresh render, then prints the diff, including `.copier-answers.yml`.
+The second check only sees files the template added or changed since the old tag, so after changing `_exclude`, run it from an older tag too.
 The scratch project is kept for inspection; `scripts/template-update-check.sh` explains each step.
 
 ## Dependency Maintenance
