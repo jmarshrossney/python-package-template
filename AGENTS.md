@@ -11,6 +11,8 @@ The generated project lives under `template/`; there is no package to lint or te
 - Watch for accidental `{{` in suffixed files, especially LaTeX in Markdown.
 - For feature-dependent files, put the condition in the filename so an empty rendered name omits the file.
   Prefer this to `_exclude`.
+- Starter files, which each project rewrites or deletes (README, AGENTS.md, the docs landing page, the placeholders), are written by `copy` and never by `update`: they are the operation-conditioned entries in `_exclude` in `copier.yml`.
+  Changes to them reach new projects only. See [ADR 0004](docs/adr/0004-starter-files-are-written-once.md) before adding or removing one.
 
 ## Verification
 
@@ -57,7 +59,7 @@ just template-update-check                        # latest tag, default answers
 just template-update-check --data release=github  # old answers whose handling changed
 ```
 
-It renders the latest tag, updates it to the working tree, and prints the diff, including `.copier-answers.yml`.
+It renders the latest tag, edits every starter file and deletes one, updates it to the working tree, fails if the update touched a starter, and prints the diff, including `.copier-answers.yml`.
 The scratch project is kept for inspection; `scripts/template-update-check.sh` explains each step.
 
 ## Dependency Maintenance
