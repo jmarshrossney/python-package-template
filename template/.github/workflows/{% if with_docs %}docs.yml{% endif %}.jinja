@@ -29,6 +29,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: {% raw %}${{ inputs.ref || github.ref }}{% endraw %}
+      # Project-owned system dependencies (graphviz, say): see AGENTS.md.
+      - uses: ./.github/actions/setup
+        if: hashFiles('.github/actions/setup/action.yml') != ''
       - uses: astral-sh/setup-uv@v8.1.0
       # `docs` does not include rust-just, so install `just` separately here.
       - uses: extractions/setup-just@v4

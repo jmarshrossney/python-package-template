@@ -11,6 +11,7 @@ Run every check with `uv run just`; `uv run just --list` shows the other recipes
 {%- endif %}
 Project-specific recipes go in `{{ repo_name }}.just`, which the justfile imports and the template never writes.
 Other tools add their own workflow file under `.github/workflows/` rather than jobs in `ci.yml`.
+A step the template's jobs need first, such as installing a system dependency, goes in a composite action at `.github/actions/setup/action.yml`, which every job{% if with_docs %}, the docs build included,{% endif %} runs after checkout if it exists.
 {%- if release != 'none' %}
 Releases are made by the maintainer only.
 {%- endif %}
