@@ -47,7 +47,8 @@ case "$variant" in
         description="Does a thing"
         ;;
     # Everything else from the `kind` defaults: no release, no licence.
-    research) flags=(--data kind=research) ;;
+    # And numpy docstrings, which no other profile uses.
+    research) flags=(--data kind=research --data docstring_style=numpy) ;;
 esac
 
 # Rendered from `.` inside the repository, exactly as CI does, not from an

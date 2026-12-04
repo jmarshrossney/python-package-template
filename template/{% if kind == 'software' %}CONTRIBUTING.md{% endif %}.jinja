@@ -116,5 +116,5 @@ TestPyPI is manual only (Actions → "Publish to PyPI" → testpypi), as a dry r
 ## Style
 
 - Ruff enforces formatting and lint; see `[tool.ruff]` in `pyproject.toml`.
-- Public functions and classes in `src/` need docstrings, in [Google style](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings).
+- Public functions and classes in `src/` need docstrings, in {% if docstring_style == 'numpy' %}[NumPy style](https://numpydoc.readthedocs.io/en/latest/format.html){% else %}[Google style](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings){% endif %}.
 - Type annotations are expected; `pyright` runs over `src/` and `tests/`.

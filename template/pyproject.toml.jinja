@@ -142,7 +142,7 @@ select = [
 {%- endif %}
 
 [tool.ruff.lint.pydocstyle]
-convention = "google"
+convention = "{{ docstring_style }}"
 
 [tool.uv]
 # Resolve against the index as it was a week ago, so a same-day release cannot

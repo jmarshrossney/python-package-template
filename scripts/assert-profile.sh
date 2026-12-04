@@ -105,6 +105,15 @@ case "$profile" in
         ;;
 esac
 
+# The three places the docstring style is set agree.
+case "$profile" in
+    research) style=numpy ;;
+    *) style=google ;;
+esac
+contains pyproject.toml "^convention = \"$style\"$"
+contains .pre-commit-config.yaml "--docstring-style, \"$style\" \]$"
+[ ! -e zensical.toml ] || contains zensical.toml "^docstring_style = \"$style\"$"
+
 # Every recipe the prose mentions exists, so the generated guidance cannot
 # describe a recipe that this combination of answers left out.
 for doc in AGENTS.md README.md CONTRIBUTING.md; do

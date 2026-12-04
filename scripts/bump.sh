@@ -16,7 +16,7 @@ if ! git diff --quiet || ! git diff --cached --quiet; then
 fi
 
 echo "==> pre-commit autoupdate"
-uvx pre-commit autoupdate -c template/.pre-commit-config.yaml
+uvx pre-commit autoupdate -c template/.pre-commit-config.yaml.jinja
 
 echo
 echo "==> pinning uv to the newest release the cutoff allows"

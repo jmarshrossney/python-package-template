@@ -52,6 +52,7 @@ With `with_license=false` no `LICENSE` is written and the `license` field is set
 | `author_name` | — | |
 | `author_email` | — | |
 | `copyright_holder` | `author_name` | LICENSE and docs footer |
+| `docstring_style` | `google` | `google` or `numpy`, for ruff's pydocstyle convention, mkdocstrings and the desphinx hook |
 | `kind` | `software` | `research`: shared code for notebooks and scripts, never released. Sets the defaults below, drops CONTRIBUTING.md and the 90% coverage gate, and tests one Python in CI |
 | `with_license` | `true` for software | An MIT LICENSE. False leaves a loud placeholder instead |
 | `release` | `pypi` | Software only. `pypi`: `just release` and a PyPI publishing workflow. `github`: `just release` only; users install a tag. `none`: no release process; docs deploy from `main` |

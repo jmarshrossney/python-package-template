@@ -69,6 +69,16 @@ copyright_holder:
   help: Copyright holder — you, or your employer if they own the work
   default: "{{ author_name }}"
 
+# Sets ruff's pydocstyle convention, mkdocstrings' parser and the desphinx hook,
+# which must agree.
+docstring_style:
+  type: str
+  help: Docstring style
+  choices:
+    Google: google
+    NumPy: numpy
+  default: google
+
 # Sets the defaults of the questions below, and decides what no question asks
 # about: CONTRIBUTING.md, the coverage gate, and how many Pythons CI tests.
 kind:

@@ -11,7 +11,24 @@ __all__ = ["greet"]
 
 def greet(name: str = "world") -> str:
     """Build a friendly greeting.
+{% if docstring_style == 'numpy' %}
+    Parameters
+    ----------
+    name
+        Who to greet.
 
+    Returns
+    -------
+    str
+        The greeting.
+
+    Examples
+    --------
+    >>> greet()
+    'Hello, world!'
+    >>> greet("{{ package_name }}")
+    'Hello, {{ package_name }}!'
+{%- else %}
     Args:
         name: Who to greet.
 
@@ -23,5 +40,6 @@ def greet(name: str = "world") -> str:
         'Hello, world!'
         >>> greet("{{ package_name }}")
         'Hello, {{ package_name }}!'
+{%- endif %}
     """
     return f"Hello, {name}!"
