@@ -34,7 +34,7 @@ jobs:
       - uses: extractions/setup-just@v4
       - run: uv sync --group docs --locked
 {%- if with_marimo %}
-      # Two steps: `docs-notebooks` takes notebook names, so it would read `docs` as one.
+      # Two steps: `docs-notebooks` takes notebook paths, so it would read `docs` as one.
       - run: uv run just docs-notebooks
 {%- endif %}
       - run: uv run just docs

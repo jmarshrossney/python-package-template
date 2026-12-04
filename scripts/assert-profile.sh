@@ -23,7 +23,7 @@ omits() {
     fi
 }
 
-nb=notebooks/example/notebook.py
+nb=notebooks/example.py
 
 case "$profile" in
     full | github)

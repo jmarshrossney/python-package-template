@@ -30,11 +30,11 @@ def _(mo):
     It is a valid Python module, so `ruff` sees it like any other source file, and `just check-notebooks` runs it.
 {%- endif %}
 
-    The comment block at the top is its [inline script metadata](https://packaging.python.org/en/latest/specifications/inline-script-metadata/): a downloaded copy runs with `uv run notebook.py`, no checkout needed.
+    The comment block at the top is its [inline script metadata](https://packaging.python.org/en/latest/specifications/inline-script-metadata/): a downloaded copy runs with `uv run example.py`, no checkout needed.
     In this repository the recipes swap the package it names for the working tree, so edit it interactively with:
 
     ```sh
-    just edit example
+    just edit notebooks/example.py
     ```
     """)
 

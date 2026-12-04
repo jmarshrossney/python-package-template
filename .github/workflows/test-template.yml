@@ -201,7 +201,7 @@ jobs:
           uv sync --group docs
           # `uv run`, not bare `just`: the recipes call python and zensical
           # from the project venv; marimo-md-export runs in each notebook's own
-          # environment. Two calls: `docs-notebooks` takes notebook names, so
+          # environment. Two calls: `docs-notebooks` takes notebook paths, so
           # it would read `docs` as one.
           uv run just docs-notebooks
           uv run just docs

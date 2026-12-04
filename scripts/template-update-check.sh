@@ -40,7 +40,7 @@ cd "$dst"
 # each exactly as the project has it.
 starters=(README.md AGENTS.md CONTRIBUTING.md .gitignore zensical.toml
     docs/index.md docs/api.md src/demo_pkg/__init__.py tests/test_init.py
-    notebooks/example/notebook.py)
+    notebooks/example.py notebooks/example/notebook.py)
 present=()
 for f in "${starters[@]}"; do
     if [ -e "$f" ]; then present+=("$f"); fi

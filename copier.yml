@@ -129,7 +129,7 @@ with_maths:
 # `--data with_marimo=true` with `--defaults`) to keep its notebook recipes.
 with_marimo:
   type: bool
-  help: Include marimo notebooks (notebooks/<name>/notebook.py), checked in CI and exported into the docs?
+  help: Include marimo notebooks (any .py under notebooks/ defining a marimo App), checked in CI and exported into the docs?
   default: "{{ kind == 'research' }}"
 
 
@@ -157,7 +157,7 @@ _exclude:
   - "{% if _copier_operation == 'update' %}docs/api.md{% endif %}"
   - "{% if _copier_operation == 'update' %}src/{{ package_name }}/__init__.py{% endif %}"
   - "{% if _copier_operation == 'update' %}tests/test_init.py{% endif %}"
-  - "{% if _copier_operation == 'update' %}notebooks/example/notebook.py{% endif %}"
+  - "{% if _copier_operation == 'update' %}notebooks/example.py{% endif %}"
 
 
 # There are deliberately no `_tasks`: declaring any would make `--trust`
@@ -192,6 +192,6 @@ _message_after_copy: |
     - the `lucide/smile` logo in zensical.toml
   {%- endif %}
   {%- if with_marimo %}
-    - the example notebook, notebooks/example/notebook.py
+    - the example notebook, notebooks/example.py
   {%- endif %}
     - the `greet` placeholder in src/{{ package_name }}/__init__.py

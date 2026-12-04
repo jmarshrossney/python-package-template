@@ -31,8 +31,8 @@ or individually:
 | `just lint-check` | Non-mutating variant, used by CI |
 {%- if with_marimo %}
 | `just check-canonical` | Asserts the notebooks are in marimo's canonical form |
-| `just check-notebooks [name...]` | Runs the notebooks against the working tree — the only step that executes cells |
-| `just edit <name>` | Opens a notebook in marimo, against the working tree |
+| `just check-notebooks [path...]` | Runs the notebooks against the working tree — the only step that executes cells |
+| `just edit <path>` | Opens a notebook in marimo, against the working tree |
 {%- endif %}
 | `just typecheck` | `pyright` |
 | `just test` | `pytest` |
@@ -40,7 +40,7 @@ or individually:
 | `just doctest` | Run the doctest examples in `src/` |
 {%- if with_docs %}
 {%- if with_marimo %}
-| `just docs-notebooks [name...]` | Export the named notebooks (default all) to `docs/notebooks/` with their outputs |
+| `just docs-notebooks [path...]` | Export the given notebooks (default all) to `docs/notebooks/` with their outputs |
 | `just docs` | `zensical build`, using the notebooks as last exported |
 {%- else %}
 | `just docs` | `zensical build` |
@@ -61,8 +61,9 @@ pre-commit install
 
 ## Notebooks
 
-Each [marimo](https://marimo.io/) notebook lives in its own directory, `notebooks/<name>/notebook.py`, and lists its own dependencies, this package included, in its inline script metadata.
-Edit one with `just edit <name>`, which installs this package from your working tree rather than the published copy the metadata names.
+A [marimo](https://marimo.io/) notebook is any `.py` file under `notebooks/` that defines `app = marimo.App(`, so helper modules and data can sit beside it.
+Each lists its own dependencies, this package included, in its inline script metadata.
+Edit one with `just edit notebooks/<path>.py`, which installs this package from your working tree rather than the published copy the metadata names.
 {%- endif %}
 {%- if with_docs %}
 
@@ -71,8 +72,8 @@ Edit one with `just edit <name>`, which installs this package from your working 
 The documentation is built with [Zensical](https://zensical.org/) from the Markdown in `docs/`, plus an API reference generated from docstrings by [mkdocstrings](https://mkdocstrings.github.io/).
 {%- if with_marimo %}
 
-`docs/notebooks/` is **generated**: each notebook `notebooks/<name>/notebook.py` is exported to `docs/notebooks/<name>.md`, with cell outputs rendered, by `just docs-notebooks`.
-`just docs` and `just docs-serve` do not re-export, so after editing a notebook run, for example, `just docs-notebooks example`.
+`docs/notebooks/` is **generated**: each notebook `notebooks/<path>.py` is exported to `docs/notebooks/<path>.md`, with cell outputs rendered, by `just docs-notebooks`.
+`just docs` and `just docs-serve` do not re-export, so after editing a notebook run, for example, `just docs-notebooks notebooks/example.py`.
 Edit the notebook, not the Markdown.
 {%- endif %}
 

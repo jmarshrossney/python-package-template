@@ -92,6 +92,12 @@ fi
 
 [ "$fail" -eq 0 ] || exit 1
 
+# A helper module beside the notebooks, which marimo would reject as a
+# notebook: the recipes must find notebooks by content and leave it alone.
+if [ -d notebooks ]; then
+    printf '"""Shared by the notebooks."""\n\nANSWER = 42\n' > notebooks/helper.py
+fi
+
 # check-canonical diffs the working tree, so it needs to be a repo. Not
 # `uv sync --locked`: a fresh render has no uv.lock, this call writes it.
 git init -q .

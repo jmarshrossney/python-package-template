@@ -49,8 +49,8 @@ uv run just lint             # ruff format, ruff check --fix
 uv run just lint-check       # non-mutating variant, used by CI
 {%- if with_marimo %}
 uv run just check-canonical  # assert the notebooks are in marimo's canonical form
-uv run just check-notebooks  # run the notebooks against the working tree (or name some)
-uv run just edit <name>      # open notebooks/<name>/notebook.py in marimo
+uv run just check-notebooks  # run the notebooks against the working tree (or give paths)
+uv run just edit <path>      # open a notebook in marimo
 {%- endif %}
 uv run just typecheck        # pyright
 uv run just test             # pytest
@@ -58,7 +58,7 @@ uv run just test-cov         # pytest with coverage{% if kind == 'software' %}, 
 uv run just doctest          # run the doctest examples in src/
 {%- if with_docs %}
 {%- if with_marimo %}
-uv run just docs-notebooks   # export the notebooks to docs/notebooks/ (or name some)
+uv run just docs-notebooks   # export the notebooks to docs/notebooks/ (or give paths)
 uv run just docs             # zensical build, without re-exporting the notebooks
 {%- else %}
 uv run just docs             # zensical build
