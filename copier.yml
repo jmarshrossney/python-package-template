@@ -34,6 +34,14 @@ package_name:
     Not a valid Python identifier
     {% endif %}
 
+# Separate from project_name for a project whose distribution is named apart
+# from its repository, e.g. `ukceh-catena` in NERC-CEH/catena.
+repo_name:
+  type: str
+  help: GitHub repository name, for URLs and the project recipes file <repo_name>.just
+  default: "{{ project_name }}"
+  validator: "{% if not repo_name %}Required{% endif %}"
+
 project_description:
   type: str
   help: One-line description of the project

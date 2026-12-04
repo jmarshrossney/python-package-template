@@ -35,13 +35,13 @@ classifiers = [
 
 [project.urls]
 {%- if with_docs %}
-Homepage = "https://{{ github_owner|lower }}.github.io/{{ project_name }}"
+Homepage = "https://{{ github_owner|lower }}.github.io/{{ repo_name }}"
 {%- else %}
-Homepage = "https://github.com/{{ github_owner }}/{{ project_name }}"
+Homepage = "https://github.com/{{ github_owner }}/{{ repo_name }}"
 {%- endif %}
-Repository = "https://github.com/{{ github_owner }}/{{ project_name }}"
+Repository = "https://github.com/{{ github_owner }}/{{ repo_name }}"
 {%- if with_docs %}
-Documentation = "https://{{ github_owner|lower }}.github.io/{{ project_name }}"
+Documentation = "https://{{ github_owner|lower }}.github.io/{{ repo_name }}"
 {%- endif %}
 
 # These bounds are floors, not pins: `uv sync` already resolves to the newest
@@ -77,6 +77,11 @@ test = [
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
 ]
+
+# Named explicitly, because uv_build otherwise expects the normalised
+# distribution name, which differs from the import name in general.
+[tool.uv.build-backend]
+module-name = "{{ package_name }}"
 
 [tool.pytest]
 testpaths = ["tests"]

@@ -28,10 +28,18 @@ trap 'rm -rf "$dst"' EXIT
 all_on=(--data with_license=true --data with_docs=true
     --data with_maths=true --data with_marimo=true)
 description="Does a thing."
+# Import name, as the generated smoke check imports it.
+pkg=demo_pkg
 case "$variant" in
     full) flags=(--data kind=software --data release=pypi "${all_on[@]}") ;;
-    # Differs from full only in `release`, so a failure points at that axis.
-    github) flags=(--data kind=software --data release=github "${all_on[@]}") ;;
+    # Differs from full in `release`, and in an import name and repository
+    # name that both differ from the distribution name, as in catena: the build
+    # needs `module-name`, and the notebook pins must name the repository.
+    github)
+        pkg=demo_mod
+        flags=(--data kind=software --data release=github "${all_on[@]}"
+            --data package_name="$pkg" --data repo_name=demo-repo)
+        ;;
     minimal)
         flags=(--data kind=software --data release=none
             --data with_license=false --data with_docs=false --data with_marimo=false)
@@ -100,7 +108,7 @@ if [ "$variant" != "minimal" ]; then
 fi
 uv build
 # The generated CI's `smoke` job: the built wheel installs and runs on its own.
-uv run --isolated --no-project --with dist/*.whl python -c "import demo_pkg"
+uv run --isolated --no-project --with dist/*.whl python -c "import $pkg"
 # Last, because it rewrites pins and relocks. Cutoff lifted as in CI.
 if [ "$variant" = "full" ]; then
     UV_EXCLUDE_NEWER="$(date -u +%F)" uv run just bump

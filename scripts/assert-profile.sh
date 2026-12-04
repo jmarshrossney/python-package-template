@@ -2,7 +2,8 @@
 # Assert that a rendered project contains what its profile's answers ask for.
 #
 # Usage: assert-profile.sh full|github|minimal|research
-#   Run from inside the rendered project (project_name demo-pkg).
+#   Run from inside the rendered project (project_name demo-pkg; for github,
+#   package_name demo_mod and repo_name demo-repo).
 #
 # Shared by scripts/template-check.sh and .github/workflows/test-template.yml,
 # so the local check and CI cannot drift apart.
@@ -83,14 +84,26 @@ esac
 case "$profile" in
     full) contains "$nb" '^#     "demo-pkg>=0\.1",$' ;;
     github)
-        contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-pkg@v0\.1\.0",$'
+        contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-repo@v0\.1\.0",$'
         contains justfile '^pin-notebooks:'
+        contains justfile 'github\\\.com/someone-else/demo-repo\)@v'
         ;;
     research) contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-pkg",$' ;;
 esac
 [ "$profile" = github ] || omits justfile 'pin-notebooks'
 
-contains justfile "^import\\? 'demo-pkg\\.just'$"
+case "$profile" in
+    github)
+        contains pyproject.toml '^module-name = "demo_mod"$'
+        contains pyproject.toml '^Repository = "https://github\.com/someone-else/demo-repo"$'
+        contains zensical.toml '^repo_url = "https://github\.com/someone-else/demo-repo"$'
+        contains justfile "^import\\? 'demo-repo\\.just'$"
+        ;;
+    *)
+        contains pyproject.toml '^module-name = "demo_pkg"$'
+        contains justfile "^import\\? 'demo-pkg\\.just'$"
+        ;;
+esac
 
 # Every recipe the prose mentions exists, so the generated guidance cannot
 # describe a recipe that this combination of answers left out.

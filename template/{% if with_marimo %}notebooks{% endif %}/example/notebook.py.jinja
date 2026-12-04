@@ -5,9 +5,9 @@
 {%- if release == 'pypi' %}
 #     "{{ project_name }}>=0.1",
 {%- elif release == 'github' %}
-#     "{{ project_name }} @ git+https://github.com/{{ github_owner }}/{{ project_name }}@v0.1.0",
+#     "{{ project_name }} @ git+https://github.com/{{ github_owner }}/{{ repo_name }}@v0.1.0",
 {%- else %}
-#     "{{ project_name }} @ git+https://github.com/{{ github_owner }}/{{ project_name }}",
+#     "{{ project_name }} @ git+https://github.com/{{ github_owner }}/{{ repo_name }}",
 {%- endif %}
 # ]
 # ///

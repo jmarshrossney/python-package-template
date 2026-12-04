@@ -9,7 +9,7 @@ Run every check with `uv run just`; `uv run just --list` shows the other recipes
 {%- if kind == 'software' %}
 [CONTRIBUTING.md](CONTRIBUTING.md) explains the setup and the recipes{% if release != 'none' %}, and how to release{% endif %}.
 {%- endif %}
-Project-specific recipes go in `{{ project_name }}.just`, which the justfile imports and the template never writes.
+Project-specific recipes go in `{{ repo_name }}.just`, which the justfile imports and the template never writes.
 Other tools add their own workflow file under `.github/workflows/` rather than jobs in `ci.yml`.
 {%- if release != 'none' %}
 Releases are made by the maintainer only.

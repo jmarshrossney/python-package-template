@@ -46,6 +46,7 @@ With `with_license=false` no `LICENSE` is written and the `license` field is set
 |---|---|---|
 | `project_name` | — | Distribution name, e.g. `my-package` |
 | `package_name` | derived from `project_name` | Import name; must be a valid identifier |
+| `repo_name` | `project_name` | GitHub repository name, for the repository and Pages URLs and `<repo_name>.just` |
 | `project_description` | — | One line |
 | `github_owner` | — | User or organisation |
 | `author_name` | — | |
@@ -93,7 +94,7 @@ For a project made before `with_docs`, `with_maths` and `with_marimo` existed, t
 Starter files are written by `copier copy` and never touched by `copier update`, so each project can rewrite or delete them: `README.md`, `AGENTS.md`, `docs/index.md`, `docs/api.md`, the package's `__init__.py` and its test, and the example notebook.
 Changes to a starter reach new projects only; see [ADR 0004](docs/adr/0004-starter-files-are-written-once.md).
 
-Project-specific `just` recipes go in `<project_name>.just`, which the generated justfile imports and the template never writes, so updates cannot conflict with them.
+Project-specific `just` recipes go in `<repo_name>.just`, which the generated justfile imports and the template never writes, so updates cannot conflict with them.
 
 ## What's in the generated project
 

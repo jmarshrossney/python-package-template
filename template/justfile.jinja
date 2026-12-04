@@ -228,7 +228,7 @@ release:
     || { echo "main differs from origin/main" >&2; exit 1; }
   gh auth status >/dev/null || { echo "gh is not logged in" >&2; exit 1; }
 {%- if release == 'github' and with_marimo %}
-  stale=$(grep -l "github.com/{{ github_owner }}/{{ project_name }}@v" notebooks/*/notebook.py 2>/dev/null \
+  stale=$(grep -l "github.com/{{ github_owner }}/{{ repo_name }}@v" notebooks/*/notebook.py 2>/dev/null \
     | xargs -r grep -L "@v$v\"" || true)
   [[ -z $stale ]] || { echo "notebooks not pinned to v$v (run \`just pin-notebooks\` and commit):" $stale >&2; exit 1; }
 {%- endif %}
@@ -250,7 +250,7 @@ pin-notebooks:
   v=$(uv version --short)
   shopt -s nullglob
   for p in notebooks/*/notebook.py; do
-    sed -i.bak -E 's#(github\.com/{{ github_owner }}/{{ project_name }})@v[^"]*#\1@v'"$v"'#' "$p"
+    sed -i.bak -E 's#(github\.com/{{ github_owner }}/{{ repo_name }})@v[^"]*#\1@v'"$v"'#' "$p"
     rm "$p.bak"
   done
   git --no-pager diff --stat -- notebooks/
@@ -278,4 +278,4 @@ release-test:
 # Project-specific recipes go in this file, which the template never writes, so
 # `copier update` cannot conflict with them. They are listed alongside these,
 # but cannot override them.
-import? '{{ project_name }}.just'
+import? '{{ repo_name }}.just'
