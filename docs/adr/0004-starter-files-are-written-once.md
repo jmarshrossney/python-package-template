@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Accepted; decisions 2 and 3 amended by [ADR 0005](0005-config-that-projects-rewrite-is-a-starter.md) |
 | **Date** | 2026-12-03 |
 
 Results below were measured with Copier 9.19.1.

@@ -11,8 +11,8 @@ The generated project lives under `template/`; there is no package to lint or te
 - Watch for accidental `{{` in suffixed files, especially LaTeX in Markdown.
 - For feature-dependent files, put the condition in the filename so an empty rendered name omits the file.
   Prefer this to `_exclude`.
-- Starter files, which each project rewrites or deletes (README, AGENTS.md, the docs landing page, the placeholders), are written by `copy` and never by `update`: they are the operation-conditioned entries in `_exclude` in `copier.yml`.
-  Changes to them reach new projects only. See [ADR 0004](docs/adr/0004-starter-files-are-written-once.md) before adding or removing one.
+- Starter files, which each project rewrites or deletes (README, AGENTS.md, CONTRIBUTING.md, `.gitignore`, `zensical.toml`, the docs landing page, the placeholders), are written by `copy` and never by `update`: they are the operation-conditioned entries in `_exclude` in `copier.yml`.
+  Changes to them reach new projects only. See [ADR 0004](docs/adr/0004-starter-files-are-written-once.md) and [ADR 0005](docs/adr/0005-config-that-projects-rewrite-is-a-starter.md) before adding or removing one.
 
 ## Verification
 

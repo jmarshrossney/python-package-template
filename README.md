@@ -92,8 +92,8 @@ Run it interactively when the template has added questions, so you are asked the
 Copier gives a default no way to tell an update from a fresh copy, so `--defaults` answers a new question as for a new project.
 For a project made before `with_docs`, `with_maths` and `with_marimo` existed, that means a software project loses its notebook recipes, notebook CI and KaTeX unless you pass `--data with_marimo=true --data with_maths=true`.
 
-Starter files are written by `copier copy` and never touched by `copier update`, so each project can rewrite or delete them: `README.md`, `AGENTS.md`, `docs/index.md`, `docs/api.md`, the package's `__init__.py` and its test, and the example notebook.
-Changes to a starter reach new projects only; see [ADR 0004](docs/adr/0004-starter-files-are-written-once.md).
+Starter files are written by `copier copy` and never touched by `copier update`, so each project can rewrite or delete them: `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `.gitignore`, `zensical.toml`, `docs/index.md`, `docs/api.md`, the package's `__init__.py` and its test, and the example notebook.
+Changes to a starter reach new projects only; see [ADR 0004](docs/adr/0004-starter-files-are-written-once.md) and [ADR 0005](docs/adr/0005-config-that-projects-rewrite-is-a-starter.md).
 
 Project-specific `just` recipes go in `<repo_name>.just`, which the generated justfile imports and the template never writes, so updates cannot conflict with them.
 
