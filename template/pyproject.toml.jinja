@@ -22,11 +22,7 @@ license-files = ["LICENSE"]
 license = "LicenseRef-TODO-CHOOSE-A-LICENSE"
 {%- endif %}
 requires-python = ">=3.12"
-{%- if with_cli %}
-dependencies = ["typer>=0.15.0"]
-{%- else %}
 dependencies = []
-{%- endif %}
 keywords = []
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -47,10 +43,7 @@ Repository = "https://github.com/{{ github_owner }}/{{ project_name }}"
 {%- if with_docs %}
 Documentation = "https://{{ github_owner|lower }}.github.io/{{ project_name }}"
 {%- endif %}
-{% if with_cli %}
-[project.scripts]
-{{ project_name }} = "{{ package_name }}.cli:app"
-{% endif %}
+
 # These bounds are floors, not pins: `uv sync` already resolves to the newest
 # version each one allows, so raising them changes nothing for anyone. Do not
 # "freshen" them, by hand or by bot. They exist only to stop resolution
@@ -141,10 +134,6 @@ select = [
     "PLR1711",
     "PLC0415",
 ]
-{%- endif %}
-{%- if with_cli %}
-# Typer CLI modules use typer.Option()/Argument() in signature defaults.
-"src/{{ package_name }}/cli.py" = ["B008"]
 {%- endif %}
 
 [tool.ruff.lint.pydocstyle]

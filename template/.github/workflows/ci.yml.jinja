@@ -52,6 +52,3 @@ jobs:
       - uses: astral-sh/setup-uv@v8.1.0
       - run: uv build
       - run: uv run --isolated --no-project --with dist/*.whl python -c "import {{ package_name }}"
-{%- if with_cli %}
-      - run: uv run --isolated --no-project --with dist/*.whl {{ project_name }} --help
-{%- endif %}

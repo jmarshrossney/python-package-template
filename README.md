@@ -54,7 +54,6 @@ With `with_license=false` no `LICENSE` is written and the `license` field is set
 | `kind` | `software` | `research`: shared code for notebooks and scripts, never released. Sets the defaults below, drops CONTRIBUTING.md and the 90% coverage gate, and tests one Python in CI |
 | `with_license` | `true` for software | An MIT LICENSE. False leaves a loud placeholder instead |
 | `release` | `pypi` | Software only. `pypi`: `just release` and a PyPI publishing workflow. `github`: `just release` only; users install a tag. `none`: no release process; docs deploy from `main` |
-| `with_cli` | `false` | A Typer entry point, with tests |
 | `with_docs` | `true` | A Zensical site with an API reference, deployed to GitHub Pages. Answer no when another tool, such as a Quarto site, owns Pages |
 | `with_maths` | `true` for research | KaTeX in the docs |
 | `with_marimo` | `true` for research | marimo notebooks in `notebooks/<name>/notebook.py`, linted, run in CI, and exported into the docs. Non-marimo notebooks are out of scope: answer no and set them up by hand |
@@ -91,7 +90,7 @@ Run it interactively when the template has added questions, so you are asked the
 Copier gives a default no way to tell an update from a fresh copy, so `--defaults` answers a new question as for a new project.
 For a project made before `with_docs`, `with_maths` and `with_marimo` existed, that means a software project loses its notebook recipes, notebook CI and KaTeX unless you pass `--data with_marimo=true --data with_maths=true`.
 
-Starter files are written by `copier copy` and never touched by `copier update`, so each project can rewrite or delete them: `README.md`, `AGENTS.md`, `docs/index.md`, `docs/api.md`, the package's `__init__.py` and `cli.py`, their tests, and the example notebook.
+Starter files are written by `copier copy` and never touched by `copier update`, so each project can rewrite or delete them: `README.md`, `AGENTS.md`, `docs/index.md`, `docs/api.md`, the package's `__init__.py` and its test, and the example notebook.
 Changes to a starter reach new projects only; see [ADR 0004](docs/adr/0004-starter-files-are-written-once.md).
 
 Project-specific `just` recipes go in `<project_name>.just`, which the generated justfile imports and the template never writes, so updates cannot conflict with them.

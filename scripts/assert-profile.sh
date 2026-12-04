@@ -26,8 +26,6 @@ nb=notebooks/example/notebook.py
 
 case "$profile" in
     full | github)
-        has src/demo_pkg/cli.py
-        has tests/test_cli.py
         has LICENSE
         contains pyproject.toml '^license = "MIT"$'
         has CONTRIBUTING.md
@@ -41,8 +39,6 @@ case "$profile" in
         contains .gitignore '^notes/$'
         ;;
     minimal)
-        lacks src/demo_pkg/cli.py
-        lacks tests/test_cli.py
         lacks LICENSE
         # Never absent: a missing license field is easy to miss, a loud
         # placeholder is not. It must also stay valid SPDX — see AGENTS.md.
@@ -59,7 +55,6 @@ case "$profile" in
         omits AGENTS.md 'marimo|zensical|docs/'
         ;;
     research)
-        lacks src/demo_pkg/cli.py
         lacks LICENSE
         contains pyproject.toml '^license = "LicenseRef-TODO-CHOOSE-A-LICENSE"$'
         lacks CONTRIBUTING.md

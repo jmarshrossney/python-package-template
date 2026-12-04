@@ -25,7 +25,7 @@ dst="$(mktemp -d)"
 trap 'rm -rf "$dst"' EXIT
 
 # Named profiles, not the full product of the questions.
-all_on=(--data with_cli=true --data with_license=true --data with_docs=true
+all_on=(--data with_license=true --data with_docs=true
     --data with_maths=true --data with_marimo=true)
 description="Does a thing."
 case "$variant" in
@@ -33,7 +33,7 @@ case "$variant" in
     # Differs from full only in `release`, so a failure points at that axis.
     github) flags=(--data kind=software --data release=github "${all_on[@]}") ;;
     minimal)
-        flags=(--data kind=software --data release=none --data with_cli=false
+        flags=(--data kind=software --data release=none
             --data with_license=false --data with_docs=false --data with_marimo=false)
         # No full stop: the module docstring must add one, or ruff's D415 fails.
         description="Does a thing"
@@ -101,9 +101,6 @@ fi
 uv build
 # The generated CI's `smoke` job: the built wheel installs and runs on its own.
 uv run --isolated --no-project --with dist/*.whl python -c "import demo_pkg"
-case "$variant" in
-    full | github) uv run --isolated --no-project --with dist/*.whl demo-pkg --help ;;
-esac
 # Last, because it rewrites pins and relocks. Cutoff lifted as in CI.
 if [ "$variant" = "full" ]; then
     UV_EXCLUDE_NEWER="$(date -u +%F)" uv run just bump

@@ -91,11 +91,6 @@ release:
   default: >-
     {% if kind != 'software' %}none{% elif with_pypi is defined and not with_pypi %}none{% else %}pypi{% endif %}
 
-with_cli:
-  type: bool
-  help: Include a Typer command line entry point?
-  default: false
-
 with_docs:
   type: bool
   help: Include a Zensical documentation site, deployed to GitHub Pages?
@@ -140,9 +135,7 @@ _exclude:
   - "{% if _copier_operation == 'update' %}docs/index.md{% endif %}"
   - "{% if _copier_operation == 'update' %}docs/api.md{% endif %}"
   - "{% if _copier_operation == 'update' %}src/{{ package_name }}/__init__.py{% endif %}"
-  - "{% if _copier_operation == 'update' %}src/{{ package_name }}/cli.py{% endif %}"
   - "{% if _copier_operation == 'update' %}tests/test_init.py{% endif %}"
-  - "{% if _copier_operation == 'update' %}tests/test_cli.py{% endif %}"
   - "{% if _copier_operation == 'update' %}notebooks/example/notebook.py{% endif %}"
 
 

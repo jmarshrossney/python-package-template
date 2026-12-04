@@ -27,13 +27,6 @@ from {{ package_name }} import greet
 
 greet("world")
 ```
-{% if with_cli %}
-Or from the command line:
-
-```sh
-{{ project_name }} world
-```
-{% endif %}
 {%- if with_docs %}
 See the [documentation](https://{{ github_owner|lower }}.github.io/{{ project_name }})
 for more.

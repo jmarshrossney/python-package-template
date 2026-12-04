@@ -87,7 +87,7 @@ jobs:
       # Every flag on, so every starter and every conditional file is covered.
       - run: >-
           scripts/template-update-check.sh
-          --data with_cli=true --data with_marimo=true --data with_maths=true
+          --data with_marimo=true --data with_maths=true
 
   # `render` resolves against the index as it was a week ago, because the
   # generated pyproject.toml sets `[tool.uv] exclude-newer = "1 week"`. This
@@ -123,7 +123,7 @@ jobs:
             --data github_owner=someone-else \
             --data author_name="Ada Lovelace" \
             --data author_email=ada@example.com \
-            --data kind=software --data release=pypi --data with_cli=true \
+            --data kind=software --data release=pypi \
             --data with_license=true --data with_docs=true --data with_maths=true \
             --data with_marimo=true \
             . "$RUNNER_TEMP/rendered"
@@ -141,7 +141,6 @@ jobs:
           uv run just check-notebooks
           uv build
           uv run --isolated --no-project --with dist/*.whl python -c "import demo_pkg"
-          uv run --isolated --no-project --with dist/*.whl demo-pkg --help
 
       - name: Report what it resolved
         # Runs even when the suite above failed: when the canary is red, this
