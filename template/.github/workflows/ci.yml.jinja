@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # For a merge queue, whose required checks must run on the merge group.
+  merge_group:
 
 jobs:
   lint:
