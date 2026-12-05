@@ -77,7 +77,7 @@ What does go stale is short, and none of it is weekly:
 | `uv_build` range | `template/pyproject.toml.jinja` `[build-system]` | per uv minor |
 | `rev:` pins | `template/.pre-commit-config.yaml.jinja` | per release of uv, ruff, pyright, desphinx |
 | Action versions | root and `template/.github/workflows/` | per major |
-| `requires-python`, classifiers, `.python-version`, CI matrices | several | per Python release |
+| `requires-python`, classifiers, `.python-version` | `template/pyproject.toml.jinja`, `template/.python-version`, the matrix in `.github/workflows/test-template.yml` (generated CI follows the classifiers) | when numpy and the netCDF/zarr stack ship wheels for a new Python, not on its release date |
 
 ### Version bump
 

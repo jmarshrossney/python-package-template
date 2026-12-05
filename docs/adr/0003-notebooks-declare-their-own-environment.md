@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted; decision 1 amended by [ADR 0006](0006-notebooks-are-found-by-content.md) |
+| **Status** | Accepted; decision 1 amended by [ADR 0006](0006-notebooks-are-found-by-content.md); decision 3 amended in v0.5.1 |
 | **Date** | 2026-12-03 |
 
 Results below were measured with uv 0.13.7, marimo 0.26.0 and marimo-md-export 0.10.1.
@@ -30,7 +30,8 @@ Two readers want different things from a notebook's dependencies:
    | none | `<name> @ git+https://github.com/<owner>/<name>`, tracking `main` as the docs do |
 
 3. **Every recipe that runs a notebook (`check-notebooks`, `edit`, `docs-notebooks`) uses the private `_notebook-env`.**
-   It reads the metadata, drops the package itself, and runs `uv run --no-project --with-requirements <rest> --with-editable .`, so the notebook gets everything it declares plus the working tree.
+   It reads the metadata, drops the package itself, and runs `uv run --isolated --no-project --with-requirements <rest> --with-editable ".[<extras>]"`, so the notebook gets everything it declares, plus the working tree with whatever extras the metadata asked of the package, and nothing else.
+   Until v0.5.1 it lacked `--isolated`, and inside the repository `uv run --no-project` builds on the project's `.venv`, so a notebook could import every dev dependency and the metadata was not in fact tested; nor were extras carried over ([#20](https://github.com/jmarshrossney/python-package-template/issues/20)).
 
 ## Reasons
 

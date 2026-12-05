@@ -108,6 +108,12 @@ uv sync --group dev
 # the index before check-canonical, whose `git diff` ignores untracked files.
 if [ -d notebooks ]; then
     uv run just new-notebook analysis/demo.py
+    # One choosing its own docs page, which must survive `check-canonical`.
+    uv run just new-notebook analysis/other.py
+    sed -i.bak '/^# ruff: noqa:/a\
+# docs: guides/other.md
+' analysis/other.py
+    rm analysis/other.py.bak
     printf '"""Shared by the notebooks."""\n\nANSWER = 42\n' > analysis/helper.py
 fi
 git add -A
@@ -124,18 +130,75 @@ if [ -d analysis ]; then
 fi
 uv run just typecheck
 uv run just test-cov
+
+# The generated CI's `pythons` job, run as it is written there: the matrix is
+# the classifiers.
+want='["3.12", "3.13", "3.14"]'
+[ "$variant" != research ] || want='["3.12"]'
+got=$(sed -n "/<<'EOF'$/,/^ *EOF$/p" .github/workflows/ci.yml | sed '1d;$d' | sed 's/^          //' \
+    | python3 -)
+[ "$got" = "versions=$want" ] || { echo "error: pythons job gave '$got', not versions=$want" >&2; exit 1; }
+
+if [ -d notebooks ]; then
+    # A notebook's environment holds what its metadata names, the working tree
+    # with the extras asked of it, and nothing from .venv.
+    cp pyproject.toml pyproject.toml.orig
+    printf '\n[project.optional-dependencies]\nprobe = ["tomli-w"]\n' >> pyproject.toml
+    printf '# /// script\n# dependencies = ["demo-pkg[probe]>=0.1"]\n# ///\n' > probe.py
+    uv run --no-sync just _notebook-env probe.py -- python -c "import tomli_w, $pkg"
+    if uv run --no-sync just _notebook-env probe.py -- python -c "import pytest" 2>/dev/null; then
+        echo "error: a notebook environment sees the project's .venv" >&2
+        exit 1
+    fi
+    mv pyproject.toml.orig pyproject.toml
+    rm probe.py
+fi
+
+if grep -q '^check-release-deps:' justfile; then
+    cp pyproject.toml pyproject.toml.orig
+    # Pre-release-looking text outside a version specifier, or under `!=`.
+    sed -i.bak "s|^dependencies = \[\]\$|dependencies = [\"h5py>=3.0\", \"py3a1b>=1.0; python_version < '3.13'\", \"legacy!=2.0b1\", \"pkg @ git+https://example.com/pkg@v1.0rc1\"]|" pyproject.toml
+    uv run --no-sync just check-release-deps
+    sed -i.bak 's|^dependencies = \[|dependencies = ["xarray-annotated[cf]>=0.9.0rc2", |' pyproject.toml
+    if out=$(uv run --no-sync just check-release-deps 2>&1); then
+        echo "error: check-release-deps passed a pre-release dependency" >&2
+        exit 1
+    fi
+    grep -q 'xarray-annotated' <<< "$out" && ! grep -q 'h5py\|py3a1b\|legacy\|pkg @' <<< "$out" \
+        || { echo "error: check-release-deps named the wrong dependencies: $out" >&2; exit 1; }
+    mv pyproject.toml.orig pyproject.toml
+    rm pyproject.toml.bak
+fi
 if [ "$variant" != "minimal" ]; then
     uv run just check-canonical
     uv run just check-notebooks
     # The docs workflow's two steps: export through the overlay, then build.
     uv run just docs-notebooks
     test -f docs/notebooks/example.md
-    test -f docs/notebooks/analysis/demo.md
+    test -f docs/analysis/demo.md
+    test -f docs/guides/other.md
+    test ! -e docs/analysis/other.md
     uv run just docs
 fi
 uv build
 # The generated CI's `smoke` job: the built wheel installs and runs on its own.
 uv run --isolated --no-project --with dist/*.whl python -c "import $pkg"
+# Pins are written to the script metadata only, tag or no tag, .git or not,
+# whatever the owner's case; a link in the notebook body is left alone.
+if grep -q '^_notebook-pins' justfile; then
+    nb=analysis/demo.py
+    sed -i.bak -E 's#git\+https://github\.com/someone-else/demo-repo@v[^"]*"#git+https://github.com/Someone-Else/demo-repo.git"#' "$nb"
+    printf '# see "https://github.com/someone-else/demo-repo"\n' >> "$nb"
+    rm "$nb.bak"
+    [ "$(uv run just _notebook-pins 9.9.9 check)" = "$(printf 'analysis/demo.py\nanalysis/other.py\nnotebooks/example.py')" ] \
+        || { echo "error: _notebook-pins check missed an unpinned notebook" >&2; exit 1; }
+    uv run just _notebook-pins 9.9.9 write
+    [ -z "$(uv run just _notebook-pins 9.9.9 check)" ] \
+        || { echo "error: _notebook-pins write left a notebook unpinned" >&2; exit 1; }
+    grep -q 'Someone-Else/demo-repo.git@v9.9.9"' "$nb"
+    grep -q '^# see "https://github.com/someone-else/demo-repo"$' "$nb"
+    git checkout -- "$nb" analysis/other.py notebooks/example.py
+fi
 # Last, because it rewrites pins and relocks. Cutoff lifted as in CI.
 if [ "$variant" = "full" ]; then
     UV_EXCLUDE_NEWER="$(date -u +%F)" uv run just bump

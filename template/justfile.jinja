@@ -207,9 +207,11 @@ _notebook-paths *paths:
   done
 
 # Run `uv run <args>` in the environment a notebook's inline script metadata
-# declares, minus this package, which comes from the working tree instead: the
-# metadata names a published copy, which may not exist yet or be unreachable.
-# Other `[tool.uv.sources]` in the metadata are not carried over.
+# declares, minus this package, which comes from the working tree instead, with
+# whatever extras the metadata asks of it: the metadata names a published copy,
+# which may not exist yet or be unreachable. `--isolated` keeps the project's
+# `.venv` out, so a dependency missing from the metadata fails here too. Other
+# `[tool.uv.sources]` in the metadata are not carried over.
 [private]
 [positional-arguments]
 _notebook-env notebook *args:
@@ -217,12 +219,12 @@ _notebook-env notebook *args:
   set -euo pipefail
   reqs=$(mktemp)
   trap 'rm -f "$reqs"' EXIT
-  python - "$1" "{{ project_name }}" > "$reqs" <<'EOF'
+  extras=$(python - "$1" "{{ project_name }}" "$reqs" <<'EOF'
   import re
   import sys
   import tomllib
 
-  path, own = sys.argv[1], sys.argv[2]
+  path, own, out = sys.argv[1:4]
   block = re.search(
       r"(?m)^# /// script$\s(?P<content>(^#(| .*)$\s)+)^# ///$",
       open(path, encoding="utf-8").read(),
@@ -239,13 +241,20 @@ _notebook-env notebook *args:
   def norm(name):
       return re.sub(r"[-_.]+", "-", name).lower()
 
-  for dep in meta.get("dependencies", []):
-      name = re.match(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)", dep)
-      if name is None or norm(name[1]) != norm(own):
-          print(dep)
+  extras = set()
+  with open(out, "w", encoding="utf-8") as f:
+      for dep in meta.get("dependencies", []):
+          m = re.match(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[([^\]]*)\])?", dep)
+          if m is None or norm(m[1]) != norm(own):
+              print(dep, file=f)
+          elif m[2]:
+              extras.update(e.strip() for e in m[2].split(",") if e.strip())
+  print(f"[{','.join(sorted(extras))}]" if extras else "")
   EOF
+  )
   shift
-  uv run --quiet --no-project --with-requirements "$reqs" --with-editable . "$@"
+  uv run --quiet --isolated --no-project --with-requirements "$reqs" \
+    --with-editable ".$extras" "$@"
 {%- endif %}
 {%- if with_docs %}
 
@@ -255,8 +264,10 @@ docs:
   zensical build
 {%- if with_marimo %}
 
-# Each `<path>.py` is written to `docs/notebooks/<path>.md`, less any leading
-# `notebooks/`: `notebooks/example.py` to `docs/notebooks/example.md`.
+# Each `<path>.py` is written to `docs/<path>.md`, or to `docs/<that path>` if
+# its header, above `import marimo`, has a line `# docs: <that path>`. Every
+# notebook's target is worked out, not only the given ones', so that two cannot
+# claim one file. A tracked file is never overwritten: it is hand-written.
 [doc('Export notebooks to markdown with their rendered outputs. args: notebook paths, all if none')]
 [group('docs')]
 [positional-arguments]
@@ -265,12 +276,34 @@ docs-notebooks *paths:
   set -euo pipefail
   paths=$(just _notebook-paths "$@")
   [[ -n $paths ]] || exit 0
-  while read -r p; do
-    rel=${p#notebooks/}
-    out="docs/notebooks/${rel%.py}.md"
+  git=false
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git=true
+  map=$(mktemp)
+  trap 'rm -f "$map"' EXIT
+  while IFS= read -r p; do
+    rel=$(sed -n '/^import marimo/q; s/^# docs:[[:space:]]*//p' "$p" | sed 's/[[:space:]]*$//')
+    if [[ -z $rel ]]; then
+      rel=${p%.py}.md
+    elif [[ $rel != *.md || $rel == /* || /$rel/ == */../* ]]; then
+      echo "$p: '# docs: $rel' must be a relative path ending in .md, without '..'" >&2
+      exit 1
+    fi
+    if $git && git ls-files --error-unmatch -- "docs/$rel" >/dev/null 2>&1; then
+      echo "$p would overwrite docs/$rel, which is tracked: give it a '# docs:' line" >&2
+      exit 1
+    fi
+    printf '%s\t%s\n' "$p" "docs/$rel" >> "$map"
+  done < <(just _notebook-paths)
+  dup=$(cut -f2 "$map" | sort | uniq -d)
+  [[ -z $dup ]] || { echo "notebooks export to the same file:" $dup >&2; exit 1; }
+  while IFS= read -r p; do
+    out=$(awk -F '\t' -v p="$p" '$1 == p { print $2 }' "$map")
     mkdir -p "$(dirname "$out")"
     just _notebook-env "$p" --with marimo-md-export -- \
       marimo-md-export "$p" "$out" </dev/null
+    if $git && ! git check-ignore -q -- "$out"; then
+      echo "warning: $out is not gitignored" >&2
+    fi
   done <<< "$paths"
 {%- endif %}
 
@@ -323,15 +356,50 @@ release:
     || { echo "main differs from origin/main" >&2; exit 1; }
   gh auth status >/dev/null || { echo "gh is not logged in" >&2; exit 1; }
 {%- if release == 'github' and with_marimo %}
-  stale=$(just _notebook-paths | xargs -r grep -l "github.com/{{ github_owner }}/{{ repo_name }}@v" \
-    | xargs -r grep -L "@v$v\"" || true)
+  stale=$(just _notebook-pins "$v" check)
   [[ -z $stale ]] || { echo "notebooks not pinned to v$v (run \`just pin-notebooks\` and commit):" $stale >&2; exit 1; }
 {%- endif %}
   pre=()
   [[ ! $v =~ (a|b|rc)[0-9]+$ ]] || pre=(--prerelease)
+  [[ -n ${pre[*]-} ]] || just check-release-deps
   git tag -a "v$v" -m "v$v"
   git push origin "v$v"
   gh release create "v$v" --verify-tag --generate-notes ${pre[@]+"${pre[@]}"}
+
+# A user installing a stable release would otherwise get pre-releases of its
+# dependencies. Dependency groups are not checked: users never install them.
+[doc('Fail if a runtime dependency or extra allows a pre-release; `release` runs this for a stable version.')]
+[group('release')]
+check-release-deps:
+  #!/usr/bin/env python
+  import re
+  import sys
+  import tomllib
+
+  project = tomllib.load(open("pyproject.toml", "rb"))["project"]
+  deps = list(project.get("dependencies", []))
+  for extra in project.get("optional-dependencies", {}).values():
+      deps += extra
+
+  def allows_prerelease(dep):
+      m = re.match(r"\s*[A-Za-z0-9][A-Za-z0-9._-]*\s*(?:\[[^\]]*\])?\s*([^;]*)", dep)
+      spec = m[1].strip() if m else ""
+      if spec.startswith("@"):
+          return False
+      for clause in spec.strip("()").split(","):
+          c = re.match(r"\s*(~=|===|==|!=|<=|>=|<|>)\s*(\S+)", clause)
+          if c and c[1] != "!=":
+              version = c[2].split("+")[0].lower().replace("post", "")
+              if re.search(r"[a-z]", version):
+                  return True
+      return False
+
+  pre = [d for d in deps if allows_prerelease(d)]
+  if pre:
+      sys.exit(
+          "a stable release cannot depend on pre-releases:\n"
+          + "\n".join(f"  {d}" for d in pre)
+      )
 {%- endif %}
 {%- if release == 'github' and with_marimo %}
 
@@ -342,14 +410,48 @@ release:
 pin-notebooks:
   #!/usr/bin/env bash
   set -euo pipefail
-  v=$(uv version --short)
   paths=$(just _notebook-paths)
   [[ -n $paths ]] || exit 0
-  while read -r p; do
-    sed -i.bak -E 's#(github\.com/{{ github_owner }}/{{ repo_name }})@v[^"]*#\1@v'"$v"'#' "$p"
-    rm "$p.bak"
-  done <<< "$paths"
+  just _notebook-pins "$(uv version --short)" write
   git --no-pager diff --stat -- $paths
+
+# With `write`, sets the tag on every requirement in a notebook's script
+# metadata that names this repository, adding one if it has none; with `check`,
+# prints the notebooks where any such tag is not `v<version>`. Only the metadata
+# is touched, never a link to the repository in a cell.
+[private]
+[positional-arguments]
+_notebook-pins version mode:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  paths=$(just _notebook-paths)
+  [[ -n $paths ]] || exit 0
+  python - "$1" "$2" "{{ github_owner }}" "{{ repo_name }}" $paths <<'EOF'
+  import re
+  import sys
+
+  version, mode, owner, repo, *paths = sys.argv[1:]
+  url = re.compile(
+      rf"(github\.com/{re.escape(owner)}/{re.escape(repo)}(?:\.git)?)(@[^\"#\s]*)?(?=[\"#])",
+      re.IGNORECASE,
+  )
+  pin = f"@v{version}"
+  for path in paths:
+      lines = open(path, encoding="utf-8").read().splitlines(keepends=True)
+      block, stale = False, False
+      for i, line in enumerate(lines):
+          if line.rstrip("\n") == "# /// script":
+              block = True
+          elif line.rstrip("\n") == "# ///":
+              break
+          elif block:
+              stale |= any(m[2] != pin for m in url.finditer(line))
+              lines[i] = url.sub(lambda m: m[1] + pin, line)
+      if mode == "write":
+          open(path, "w", encoding="utf-8").write("".join(lines))
+      elif stale:
+          print(path)
+  EOF
 {%- endif %}
 {%- if release == 'pypi' %}
 

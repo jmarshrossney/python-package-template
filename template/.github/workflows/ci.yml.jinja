@@ -25,16 +25,47 @@ jobs:
 {%- endif %}
       - run: uv run just typecheck
 
+  # The Pythons to test are the `Programming Language :: Python :: 3.x`
+  # classifiers in pyproject.toml, so they are changed there, not here.
+  pythons:
+    runs-on: ubuntu-latest
+    outputs:
+      versions: {% raw %}${{ steps.classifiers.outputs.versions }}{% endraw %}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: pyproject.toml
+          sparse-checkout-cone-mode: false
+      - id: classifiers
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'EOF'
+          import json
+          import re
+          import sys
+          import tomllib
+
+          classifiers = tomllib.load(open("pyproject.toml", "rb"))["project"].get(
+              "classifiers", []
+          )
+          versions = sorted(
+              {
+                  m[1]
+                  for c in classifiers
+                  if (m := re.fullmatch(r"Programming Language :: Python :: (3\.\d+)", c))
+              },
+              key=lambda v: int(v.split(".")[1]),
+          )
+          if not versions:
+              sys.exit("no 'Programming Language :: Python :: 3.x' classifiers")
+          print(f"versions={json.dumps(versions)}")
+          EOF
+
   test:
+    needs: pythons
     runs-on: ubuntu-latest
     strategy:
       matrix:
-{%- if kind == 'software' %}
-        python-version: ["3.12", "3.13", "3.14", "3.15"]
-{%- else %}
-        # Research code runs on one interpreter, so it is tested on that one.
-        python-version: ["3.12"]
-{%- endif %}
+        python-version: {% raw %}${{ fromJSON(needs.pythons.outputs.versions) }}{% endraw %}
     steps:
       - uses: actions/checkout@v6
       # Project-owned system dependencies (graphviz, say): see AGENTS.md.
