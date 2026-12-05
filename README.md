@@ -18,8 +18,8 @@ uvx copier copy gh:jmarshrossney/python-package-template my-project
 
 Then `cd` into `my-project` and run
 
-
 ```sh
+git init
 uv sync
 uv run just
 ```

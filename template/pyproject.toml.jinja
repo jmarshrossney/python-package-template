@@ -36,11 +36,6 @@ classifiers = [
 ]
 
 [project.urls]
-{%- if with_docs %}
-Homepage = "https://{{ github_owner|lower }}.github.io/{{ repo_name }}"
-{%- else %}
-Homepage = "https://github.com/{{ github_owner }}/{{ repo_name }}"
-{%- endif %}
 Repository = "https://github.com/{{ github_owner }}/{{ repo_name }}"
 {%- if with_docs %}
 Documentation = "https://{{ github_owner|lower }}.github.io/{{ repo_name }}"
@@ -75,7 +70,6 @@ docs = [
 ]
 {%- endif %}
 test = [
-    "coverage>=7.15.2",
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
 ]
@@ -95,8 +89,6 @@ include = ["src/", "tests/"]
 
 [tool.ruff]
 line-length = 88
-indent-width = 4
-target-version = "py312"
 
 [tool.ruff.lint]
 # Ruff broadened its default rule set in 0.16, so always select explicitly:

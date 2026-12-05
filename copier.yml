@@ -103,11 +103,7 @@ release:
     No releases (users install from main): none
   # Research projects are never released, so they are not asked.
   when: "{{ kind == 'software' }}"
-  # Projects generated before 0.3.0 answered the bool `with_pypi` instead.
-  # `copier update` exposes their old answers here, so this carries them over
-  # without a `_migrations` entry, which would make `--trust` mandatory.
-  default: >-
-    {% if kind != 'software' %}none{% elif with_pypi is defined and not with_pypi %}none{% else %}pypi{% endif %}
+  default: "{{ 'pypi' if kind == 'software' else 'none' }}"
 
 with_docs:
   type: bool
@@ -169,14 +165,15 @@ _message_after_copy: |
   Created {{ project_name }} in {{ _copier_conf.dst_path }}.
 
   Next:
-    1. uv sync --group dev                    also writes uv.lock
-    2. uv run just                            run every check
-    3. git init && git add -A && git commit   (uv.lock must be committed)
+    1. git init                       the recipes find files through git
+    2. uv sync --group dev            also writes uv.lock
+    3. uv run just                    run every check
+    4. git add -A && git commit       (uv.lock must be committed)
   {%- if with_docs %}
-    4. Enable Pages: Settings -> Pages -> Source: GitHub Actions
+    5. Enable Pages: Settings -> Pages -> Source: GitHub Actions
   {%- endif %}
   {%- if release == 'pypi' %}
-    {{ 5 if with_docs else 4 }}. Register a pending trusted publisher on PyPI and TestPyPI, and create
+    {{ 6 if with_docs else 5 }}. Register a pending trusted publisher on PyPI and TestPyPI, and create
        `pypi` and `testpypi` environments in the repo settings. See the header
        comment in .github/workflows/publish.yml.
   {%- endif %}

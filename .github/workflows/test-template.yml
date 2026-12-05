@@ -107,45 +107,16 @@ jobs:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v8.1.0
 
-      - name: Lift the index cutoff
-        # Overrides `exclude-newer` for every uv call in this job, including
-        # the implicit re-lock inside `uv run`. Today's date rather than a
-        # far-future one, so a run stays reproducible from its own log.
-        #
-        run: echo "UV_EXCLUDE_NEWER=$(date -u +%F)" >> "$GITHUB_ENV"
-
-      - name: Render
-        run: |
-          uvx copier copy --defaults --vcs-ref=HEAD \
-            --data project_name=demo-pkg \
-            --data project_description="Does a thing." \
-            --data github_owner=someone-else \
-            --data author_name="Ada Lovelace" \
-            --data author_email=ada@example.com \
-            --data kind=software --data release=pypi \
-            --data with_license=true --data with_docs=true --data with_maths=true \
-            --data with_marimo=true \
-            . "$RUNNER_TEMP/rendered"
-
-      - name: Run the generated project's suite
-        working-directory: ${{ runner.temp }}/rendered
-        run: |
-          git init -q .
-          git add -A
-          uv sync --group dev
-          uv run just lint-check
-          uv run just check-canonical
-          uv run just typecheck
-          uv run just test-cov
-          uv run just check-notebooks
-          uv build
-          uv run --isolated --no-project --with dist/*.whl python -c "import demo_pkg"
+      # The same script as `render`, with the cutoff lifted for every uv call
+      # in it, including the implicit re-lock inside `uv run`. Today's date
+      # rather than a far-future one, so a run stays reproducible from its log.
+      - run: UV_EXCLUDE_NEWER="$(date -u +%F)" scripts/template-check.sh full
 
       - name: Report what it resolved
         # Runs even when the suite above failed: when the canary is red, this
         # list is the first thing to read.
         if: always()
-        working-directory: ${{ runner.temp }}/rendered
+        working-directory: rendered/full
         run: |
           {
             echo '### Resolved with the index cutoff lifted'
@@ -164,7 +135,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v8.1.0
       # PEP 723 script: uv resolves the interpreter and packaging itself.
-      - run: uv run --quiet scripts/check_versions.py
+      - run: uv run --quiet scripts/uv_pins.py check
 
   # The template's own Pages site is a demo of the docs a generated project
   # gets. It is built from a render, because this repository cannot build docs
@@ -197,6 +168,8 @@ jobs:
       - name: Build the docs
         working-directory: ${{ runner.temp }}/rendered
         run: |
+          # The notebook recipes find notebooks through git.
+          git init -q
           uv sync --group docs
           # `uv run`, not bare `just`: the recipes call python and zensical
           # from the project venv; marimo-md-export runs in each notebook's own
