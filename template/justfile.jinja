@@ -1,17 +1,13 @@
 set positional-arguments
 set script-interpreter := ["bash", "-euo", "pipefail"]
 
-# Run the quick check suite: lint, typecheck, test{% if with_marimo %}, run notebooks{% endif %}{% if with_docs %}, docs{% endif %}{% if with_marimo and with_docs %} (without re-exporting the notebooks){% endif %}.
+# The quick check suite.
 _: lint typecheck test{% if with_marimo %} check-notebooks{% endif %}{% if with_docs %} docs{% endif %}
 {%- if with_marimo %}
 
-# Order matters: `marimo check --fix` prunes cell return tuples, which can
-# strand an import, so it must run before `ruff check --fix` reports the F401;
-# the reverse order needs two passes. Without `--strict`, `marimo check` exits 0
-# on runtime, formatting and WASM findings and fails only on a broken
-# dependency graph. It is given the notebooks only, because it fails on any
-# other `.py` file.
-[doc('Format and lint using ruff, and lint the notebooks using marimo.')]
+# `marimo check --fix` can strand an import, so it runs before `ruff check --fix`
+# removes it. It is given only the notebooks: it fails on any other `.py` file.
+[doc('Format and lint, fixing what can be fixed')]
 [group('check')]
 [script]
 lint:
@@ -21,7 +17,7 @@ lint:
   ruff check --fix
   [[ -z $nbs ]] || marimo check --strict $nbs
 
-# Variant of `lint` that doesn't cause any changes to files (for CI).
+# Lint without changing files (for CI)
 [group('check')]
 [script]
 lint-check:
@@ -30,9 +26,9 @@ lint-check:
   ruff check
   [[ -z $nbs ]] || marimo check --strict $nbs
 
-# The only gate for non-canonical cell signatures: `marimo check` reports
-# nothing about them.
-[doc("Assert the notebooks are in marimo's canonical form.")]
+# `marimo check` fixes non-canonical cell signatures silently, so only the diff
+# catches them.
+[doc('Check notebooks are in canonical form')]
 [group('check')]
 [script]
 check-canonical:
@@ -41,54 +37,54 @@ check-canonical:
   marimo check --fix $nbs
   git diff --exit-code -- $nbs
 
-[doc('Run notebooks against the working tree. args: notebook paths, all if none')]
+[doc('Run notebooks, or all if none given')]
 [group('check')]
 [arg('paths', pattern='\S+\.py')]
 check-notebooks *paths:
   uv run --quiet --script dev/notebooks.py check "$@"
 {%- else %}
 
-[doc('Format and lint using ruff.')]
+[doc('Format and lint, fixing what can be fixed')]
 [group('check')]
 lint:
   ruff format
   ruff check --fix
 
-# Variant of `lint` that doesn't cause any changes to files (for CI).
+# Lint without changing files (for CI)
 [group('check')]
 lint-check:
   ruff format --check
   ruff check
 {%- endif %}
 
-# Run static type checker.
+# Type-check with pyright
 [group('check')]
 typecheck:
   pyright
 
-# Run the test suite using pytest.
+# Run the tests
 [group('test')]
 test:
   pytest
 
-# Run tests with coverage report.
+# Run the tests with coverage
 [group('test')]
 test-cov:
   pytest --cov={{ package_name }} --cov-report=term-missing{% if kind == 'software' %} --cov-fail-under=90{% endif %}
 
-# Run doctest examples embedded in source docstrings.
+# Run the examples in docstrings
 [group('test')]
 doctest:
   pytest --doctest-modules src/{{ package_name }}
 {%- if with_marimo %}
 
-[doc('Edit a notebook in marimo, against the working tree. arg: its path')]
+# Open a notebook in marimo
 [group('notebooks')]
 [arg('path', pattern='\S+\.py')]
 edit path:
   uv run --quiet --script dev/notebooks.py edit "$1"
 
-[doc('Create a marimo notebook, with script metadata and ruff exemptions. arg: its path')]
+# Create a notebook
 [group('notebooks')]
 [arg('path', pattern='\S+\.py')]
 new-notebook path:
@@ -96,29 +92,26 @@ new-notebook path:
 {%- endif %}
 {%- if with_docs %}
 
-# Build the documentation using Zensical.{% if with_marimo %} Does not re-export the notebooks.{% endif %}
+# Build the docs{% if with_marimo %}, without re-exporting notebooks{% endif %}
 [group('docs')]
 docs:
   zensical build
 {%- if with_marimo %}
 
-# Each `<path>.py` goes to `docs/<path>.md`, or to the page a `# docs:` line in
-# its header names. Refuses to overwrite a tracked file, or to export two
-# notebooks to one file.
-[doc('Export notebooks to markdown with their rendered outputs. args: notebook paths, all if none')]
+# Export notebooks into the docs, or all if none given
 [group('docs')]
 [arg('paths', pattern='\S+\.py')]
 docs-notebooks *paths:
   uv run --quiet --script dev/notebooks.py export "$@"
 {%- endif %}
 
-# Serve the documentation locally with live reload.{% if with_marimo %} Does not re-export the notebooks.{% endif %}
+# Serve the docs{% if with_marimo %}, without re-exporting notebooks{% endif %}
 [group('docs')]
 docs-serve:
   zensical serve
 {%- endif %}
 
-# Pin the uv hook and uv_build to the installed uv, update the other hooks, relock.
+# Update pinned tool versions and relock
 [group('maintain')]
 [script]
 bump:
@@ -146,7 +139,7 @@ bump:
   git --no-pager diff --stat
 {%- if release != 'none' %}
 
-# Tag the pyproject.toml version and publish it as a GitHub release{% if release == 'pypi' %} and to PyPI{% endif %}.
+# Tag and publish a release
 [group('release')]
 [script]
 release: _on-pushed-main
@@ -166,7 +159,7 @@ release: _on-pushed-main
   git push origin "v$v"
   gh release create "v$v" --verify-tag --generate-notes $pre
 
-# Both release recipes publish what origin/main has, so the local tree must match it.
+# Releases publish origin/main, so the local tree must match it.
 [private]
 [script]
 _on-pushed-main:
@@ -177,9 +170,8 @@ _on-pushed-main:
     || { echo "main differs from origin/main" >&2; exit 1; }
   gh auth status >/dev/null || { echo "gh is not logged in" >&2; exit 1; }
 
-# A user installing a stable release would otherwise get pre-releases of its
-# dependencies. Dependency groups are not checked: users never install them.
-[doc('Fail if a runtime dependency or extra allows a pre-release; `release` runs this for a stable version.')]
+# Dependency groups are not checked: users never install them.
+[doc('Refuse pre-release runtime dependencies')]
 [group('release')]
 check-release-deps:
   #!/usr/bin/env -S uv run --quiet --no-project --with packaging python
@@ -202,9 +194,7 @@ check-release-deps:
 {%- endif %}
 {%- if release == 'github' and with_marimo %}
 
-# A downloaded notebook installs the package from the tag its metadata names, so
-# each release moves that tag forward; `release` refuses until this is committed.
-[doc('Pin every notebook to the release tag of the current version.')]
+# Pin notebooks to this version's tag
 [group('release')]
 pin-notebooks:
   @uv run --quiet --script dev/notebooks.py pins write "$(uv version --short)" --repo {{ github_owner }}/{{ repo_name }}
@@ -212,7 +202,7 @@ pin-notebooks:
 {%- endif %}
 {%- if release == 'pypi' %}
 
-# Dry-run the publish workflow against TestPyPI. It builds origin/main, not the local tree, and needs no tag.
+# Dry-run publishing to TestPyPI
 [group('release')]
 [script]
 release-test: _on-pushed-main
@@ -223,7 +213,6 @@ release-test: _on-pushed-main
   echo "triggered TestPyPI publish of $v; follow it with: gh run watch"
 {%- endif %}
 
-# Project-specific recipes go in this file, which the template never writes, so
-# `copier update` cannot conflict with them. They are listed alongside these,
-# but cannot override them.
+# Project-specific recipes go here: the template never writes this file, so
+# `copier update` cannot conflict with them. They cannot override these.
 import? '{{ repo_name }}.just'
