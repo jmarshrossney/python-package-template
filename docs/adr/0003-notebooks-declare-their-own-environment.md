@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted; decision 1 amended by [ADR 0006](0006-notebooks-are-found-by-content.md); decision 3 amended in v0.5.1 |
+| **Status** | Accepted; decision 1 amended by [ADR 0006](0006-notebooks-are-found-by-content.md); decision 3 amended in v0.5.1; `_notebook-env` is now `dev/notebooks.py run` ([ADR 0009](0009-notebook-tooling-lives-in-a-script.md)) |
 | **Date** | 2026-12-03 |
 
 Results below were measured with uv 0.13.7, marimo 0.26.0 and marimo-md-export 0.10.1.
