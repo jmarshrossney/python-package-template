@@ -5,10 +5,9 @@ name: test-template
 # project's suite, which checks the template as what users actually receive,
 # including the render step itself.
 #
-# The generated project is rendered outside the workspace:
-# `just check-canonical` runs `git diff --exit-code notebooks/`, which would
-# walk up to this repository and pass vacuously if the generated project were
-# nested inside it.
+# `render` keeps its project in rendered/<variant>/ inside the workspace, with
+# its own `git init`, as the script does locally. The other jobs render to
+# $RUNNER_TEMP.
 
 on:
   push:
@@ -87,7 +86,7 @@ jobs:
       # Every flag on, so every starter and every conditional file is covered.
       - run: >-
           scripts/template-update-check.sh
-          --data with_cli=true --data with_marimo=true --data with_maths=true
+          --data with_marimo=true --data with_maths=true
 
   # `render` resolves against the index as it was a week ago, because the
   # generated pyproject.toml sets `[tool.uv] exclude-newer = "1 week"`. This
@@ -123,7 +122,7 @@ jobs:
             --data github_owner=someone-else \
             --data author_name="Ada Lovelace" \
             --data author_email=ada@example.com \
-            --data kind=software --data release=pypi --data with_cli=true \
+            --data kind=software --data release=pypi \
             --data with_license=true --data with_docs=true --data with_maths=true \
             --data with_marimo=true \
             . "$RUNNER_TEMP/rendered"
@@ -141,7 +140,6 @@ jobs:
           uv run just check-notebooks
           uv build
           uv run --isolated --no-project --with dist/*.whl python -c "import demo_pkg"
-          uv run --isolated --no-project --with dist/*.whl demo-pkg --help
 
       - name: Report what it resolved
         # Runs even when the suite above failed: when the canary is red, this
@@ -202,7 +200,7 @@ jobs:
           uv sync --group docs
           # `uv run`, not bare `just`: the recipes call python and zensical
           # from the project venv; marimo-md-export runs in each notebook's own
-          # environment. Two calls: `docs-notebooks` takes notebook names, so
+          # environment. Two calls: `docs-notebooks` takes notebook paths, so
           # it would read `docs` as one.
           uv run just docs-notebooks
           uv run just docs

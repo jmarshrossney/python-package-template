@@ -5,12 +5,17 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # For a merge queue, whose required checks must run on the merge group.
+  merge_group:
 
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      # Project-owned system dependencies (graphviz, say): see AGENTS.md.
+      - uses: ./.github/actions/setup
+        if: hashFiles('.github/actions/setup/action.yml') != ''
       - uses: astral-sh/setup-uv@v8.1.0
       # `dev` includes rust-just, so `just` is available via `uv run just`.
       - run: uv sync --group dev --locked
@@ -32,6 +37,9 @@ jobs:
 {%- endif %}
     steps:
       - uses: actions/checkout@v6
+      # Project-owned system dependencies (graphviz, say): see AGENTS.md.
+      - uses: ./.github/actions/setup
+        if: hashFiles('.github/actions/setup/action.yml') != ''
       - uses: astral-sh/setup-uv@v8.1.0
         with:
           python-version: {% raw %}${{ matrix.python-version }}{% endraw %}
@@ -49,9 +57,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      # Project-owned system dependencies (graphviz, say): see AGENTS.md.
+      - uses: ./.github/actions/setup
+        if: hashFiles('.github/actions/setup/action.yml') != ''
       - uses: astral-sh/setup-uv@v8.1.0
       - run: uv build
       - run: uv run --isolated --no-project --with dist/*.whl python -c "import {{ package_name }}"
-{%- if with_cli %}
-      - run: uv run --isolated --no-project --with dist/*.whl {{ project_name }} --help
-{%- endif %}

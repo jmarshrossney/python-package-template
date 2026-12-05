@@ -7,36 +7,50 @@ _:
 # strand an import, so it must run before `ruff check --fix` reports the F401;
 # the reverse order needs two passes. Without `--strict`, `marimo check` exits 0
 # on runtime, formatting and WASM findings and fails only on a broken
-# dependency graph.
+# dependency graph. It is given the notebooks only, because it fails on any
+# other `.py` file.
 [doc('Format and lint using ruff, and lint the notebooks using marimo.')]
 [group('check')]
 lint:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  nbs=()
+  while IFS= read -r p; do nbs+=("$p"); done < <(just _notebook-paths)
   ruff format
-  marimo check --fix notebooks/
+  [[ -z ${nbs[*]-} ]] || marimo check --fix "${nbs[@]}"
   ruff check --fix
-  marimo check --strict notebooks/
+  [[ -z ${nbs[*]-} ]] || marimo check --strict "${nbs[@]}"
 
 # Variant of `lint` that doesn't cause any changes to files (for CI).
 [group('check')]
 lint-check:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  nbs=()
+  while IFS= read -r p; do nbs+=("$p"); done < <(just _notebook-paths)
   ruff format --check
   ruff check
-  marimo check --strict notebooks/
+  [[ -z ${nbs[*]-} ]] || marimo check --strict "${nbs[@]}"
 
 # The only gate for non-canonical cell signatures: `marimo check` reports
 # nothing about them.
 [doc("Assert the notebooks are in marimo's canonical form.")]
 [group('check')]
 check-canonical:
-  marimo check --fix notebooks/
-  git diff --exit-code notebooks/
+  #!/usr/bin/env bash
+  set -euo pipefail
+  nbs=()
+  while IFS= read -r p; do nbs+=("$p"); done < <(just _notebook-paths)
+  [[ -n ${nbs[*]-} ]] || exit 0
+  marimo check --fix "${nbs[@]}"
+  git diff --exit-code -- "${nbs[@]}"
 
 # The only execution gate: `marimo-md-export` prints an error but exits 0 when
 # a cell raises.
-[doc('Run notebooks against the working tree. args: notebook names, all if none')]
+[doc('Run notebooks against the working tree. args: notebook paths, all if none')]
 [group('check')]
 [positional-arguments]
-check-notebooks *names:
+check-notebooks *paths:
   #!/usr/bin/env bash
   set -euo pipefail
   paths=$(just _notebook-paths "$@")
@@ -80,38 +94,116 @@ doctest:
   pytest --doctest-modules src/{{ package_name }}
 {%- if with_marimo %}
 
-[doc('Edit a notebook in marimo, against the working tree.')]
+[doc('Edit a notebook in marimo, against the working tree. arg: its path')]
 [group('notebooks')]
 [positional-arguments]
-edit name:
+edit path:
   #!/usr/bin/env bash
   set -euo pipefail
   p=$(just _notebook-paths "$1")
   just _notebook-env "$p" -- marimo edit --no-sandbox "$p"
 
-# Notebooks are named by directory (`example`) or path (`notebooks/example`);
-# prints `notebooks/<name>/notebook.py` for each, or for every notebook if none.
-[private]
+# The metadata names this package as a reader installs it, never by path: the
+# recipes swap in the working tree (see `_notebook-env`).
+{%- if release == 'pypi' %} The floor is the current
+# major.minor, which a reader can install only once it is published.
+{%- elif release == 'github' %} The tag is the current
+# version's; `pin-notebooks` moves it at each release.
+{%- else %} It tracks main, as the
+# docs do.
+{%- endif %}
+[doc('Create a marimo notebook, with script metadata and ruff exemptions. arg: its path')]
+[group('notebooks')]
 [positional-arguments]
-_notebook-paths *names:
+new-notebook path:
   #!/usr/bin/env bash
   set -euo pipefail
-  shopt -s nullglob
-  names=("$@")
-  if [[ $# -eq 0 ]]; then
-    names=(notebooks/*/notebook.py)
+  p=${1#./}
+  [[ $p == *.py ]] || { echo "a notebook path ends in .py: $p" >&2; exit 1; }
+  [[ ! -e $p ]] || { echo "$p already exists" >&2; exit 1; }
+  case $p in
+    src/* | tests/* | docs/*) echo "notebooks cannot live in src/, tests/ or docs/: $p" >&2; exit 1 ;;
+  esac
+  python=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['requires-python'])")
+  marimo=$(marimo --version)
+{%- if release == 'pypi' %}
+  IFS=. read -r major minor _ <<< "$(uv version --short)"
+  pkg="{{ project_name }}>=$major.$minor"
+{%- elif release == 'github' %}
+  pkg="{{ project_name }} @ git+https://github.com/{{ github_owner }}/{{ repo_name }}@v$(uv version --short)"
+{%- else %}
+  pkg="{{ project_name }} @ git+https://github.com/{{ github_owner }}/{{ repo_name }}"
+{%- endif %}
+  mkdir -p "$(dirname "$p")"
+  cat > "$p" <<EOF
+  # /// script
+  # requires-python = "$python"
+  # dependencies = [
+  #     "marimo>=$marimo",
+  #     "$pkg",
+  # ]
+  # ///
+  # ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100
+
+  import marimo
+
+  __generated_with = "$marimo"
+  app = marimo.App(width="medium")
+
+
+  @app.cell(hide_code=True)
+  def _(mo):
+      mo.md("""
+      # $(basename "$p" .py)
+      """)
+
+
+  @app.cell
+  def _():
+      import marimo as mo
+
+      return (mo,)
+
+
+  if __name__ == "__main__":
+      app.run()
+  EOF
+  # Into whatever form the installed marimo and ruff consider canonical.
+  marimo check --fix "$p" >/dev/null || true
+  ruff format --quiet "$p"
+  echo "created $p; open it with: just edit $p"
+
+# A notebook is any `.py` file outside src/, tests/ and docs/ that defines
+# `app = marimo.App(`, so notebooks can live anywhere, with helper modules beside
+# them. Candidates come from git, which skips .venv and anything ignored, or
+# from `find` before `git init`. Prints the given paths, each checked to be a
+# notebook, or every notebook if none.
+[private]
+[positional-arguments]
+_notebook-paths *paths:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    files=$(git ls-files --cached --others --exclude-standard -- '*.py' \
+      ':(exclude)src/' ':(exclude)tests/' ':(exclude)docs/')
+  else
+    files=$(find . -name '.?*' -prune -o -name venv -prune -o -name '*.py' -print \
+      | sed 's|^\./||' | grep -Ev '^(src|tests|docs)/' || true)
   fi
-  [[ -n ${names[*]-} ]] || exit 0
-  for n in "${names[@]}"; do
-    n=${n%/notebook.py}
-    n=${n%/}
-    n=${n##*/}
-    if [[ ! -f notebooks/$n/notebook.py ]]; then
-      echo "no notebook notebooks/$n/notebook.py; available:" \
-        $(basename -a notebooks/*/ 2>/dev/null) >&2
+  found=$(while IFS= read -r f; do
+    if [[ -f $f ]] && grep -qE '^app = marimo\.App\(' "$f"; then echo "$f"; fi
+  done <<< "$files" | sort)
+  if [[ $# -eq 0 ]]; then
+    [[ -z $found ]] || echo "$found"
+    exit 0
+  fi
+  for p in "$@"; do
+    p=${p#./}
+    if ! grep -qxF -- "$p" <<< "$found"; then
+      echo "not a marimo notebook: $p; found:" $found >&2
       exit 1
     fi
-    echo "notebooks/$n/notebook.py"
+    echo "$p"
   done
 
 # Run `uv run <args>` in the environment a notebook's inline script metadata
@@ -163,19 +255,22 @@ docs:
   zensical build
 {%- if with_marimo %}
 
-# Each `notebooks/<name>/notebook.py` is written to `docs/notebooks/<name>.md`.
-[doc('Export notebooks to markdown with their rendered outputs. args: notebook names, all if none')]
+# Each `<path>.py` is written to `docs/notebooks/<path>.md`, less any leading
+# `notebooks/`: `notebooks/example.py` to `docs/notebooks/example.md`.
+[doc('Export notebooks to markdown with their rendered outputs. args: notebook paths, all if none')]
 [group('docs')]
 [positional-arguments]
-docs-notebooks *names:
+docs-notebooks *paths:
   #!/usr/bin/env bash
   set -euo pipefail
   paths=$(just _notebook-paths "$@")
   [[ -n $paths ]] || exit 0
   while read -r p; do
-    n=$(basename "$(dirname "$p")")
+    rel=${p#notebooks/}
+    out="docs/notebooks/${rel%.py}.md"
+    mkdir -p "$(dirname "$out")"
     just _notebook-env "$p" --with marimo-md-export -- \
-      marimo-md-export "$p" "docs/notebooks/$n.md" </dev/null
+      marimo-md-export "$p" "$out" </dev/null
   done <<< "$paths"
 {%- endif %}
 
@@ -228,7 +323,7 @@ release:
     || { echo "main differs from origin/main" >&2; exit 1; }
   gh auth status >/dev/null || { echo "gh is not logged in" >&2; exit 1; }
 {%- if release == 'github' and with_marimo %}
-  stale=$(grep -l "github.com/{{ github_owner }}/{{ project_name }}@v" notebooks/*/notebook.py 2>/dev/null \
+  stale=$(just _notebook-paths | xargs -r grep -l "github.com/{{ github_owner }}/{{ repo_name }}@v" \
     | xargs -r grep -L "@v$v\"" || true)
   [[ -z $stale ]] || { echo "notebooks not pinned to v$v (run \`just pin-notebooks\` and commit):" $stale >&2; exit 1; }
 {%- endif %}
@@ -248,12 +343,13 @@ pin-notebooks:
   #!/usr/bin/env bash
   set -euo pipefail
   v=$(uv version --short)
-  shopt -s nullglob
-  for p in notebooks/*/notebook.py; do
-    sed -i.bak -E 's#(github\.com/{{ github_owner }}/{{ project_name }})@v[^"]*#\1@v'"$v"'#' "$p"
+  paths=$(just _notebook-paths)
+  [[ -n $paths ]] || exit 0
+  while read -r p; do
+    sed -i.bak -E 's#(github\.com/{{ github_owner }}/{{ repo_name }})@v[^"]*#\1@v'"$v"'#' "$p"
     rm "$p.bak"
-  done
-  git --no-pager diff --stat -- notebooks/
+  done <<< "$paths"
+  git --no-pager diff --stat -- $paths
 {%- endif %}
 {%- if release == 'pypi' %}
 
@@ -278,4 +374,4 @@ release-test:
 # Project-specific recipes go in this file, which the template never writes, so
 # `copier update` cannot conflict with them. They are listed alongside these,
 # but cannot override them.
-import? '{{ project_name }}.just'
+import? '{{ repo_name }}.just'

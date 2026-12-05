@@ -5,10 +5,10 @@ use_directory_urls = false
 site_name = "{{ project_name }}"
 site_description = "{{ project_description }}"
 site_author = "{{ author_name }}"
-site_url = "https://{{ github_owner|lower }}.github.io/{{ project_name }}"
+site_url = "https://{{ github_owner|lower }}.github.io/{{ repo_name }}"
 
-repo_name = "{{ github_owner }}/{{ project_name }}"
-repo_url = "https://github.com/{{ github_owner }}/{{ project_name }}"
+repo_name = "{{ github_owner }}/{{ repo_name }}"
+repo_url = "https://github.com/{{ github_owner }}/{{ repo_name }}"
 
 copyright = """
 Copyright &copy; {{ "%Y" | strftime }} {{ copyright_holder }}
@@ -136,7 +136,7 @@ paths = ["src"]
 
 [project.plugins.mkdocstrings.handlers.python.options]
 annotations_path = "brief"
-docstring_style = "google"
+docstring_style = "{{ docstring_style }}"
 docstring_section_style = "list"
 inherited_members = true
 line_length = 88

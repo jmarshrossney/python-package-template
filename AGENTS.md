@@ -11,8 +11,8 @@ The generated project lives under `template/`; there is no package to lint or te
 - Watch for accidental `{{` in suffixed files, especially LaTeX in Markdown.
 - For feature-dependent files, put the condition in the filename so an empty rendered name omits the file.
   Prefer this to `_exclude`.
-- Starter files, which each project rewrites or deletes (README, AGENTS.md, the docs landing page, the placeholders), are written by `copy` and never by `update`: they are the operation-conditioned entries in `_exclude` in `copier.yml`.
-  Changes to them reach new projects only. See [ADR 0004](docs/adr/0004-starter-files-are-written-once.md) before adding or removing one.
+- Starter files, which each project rewrites or deletes (README, AGENTS.md, CONTRIBUTING.md, `.gitignore`, `zensical.toml`, the docs landing page, the placeholders), are written by `copy` and never by `update`: they are the operation-conditioned entries in `_exclude` in `copier.yml`.
+  Changes to them reach new projects only. See [ADR 0004](docs/adr/0004-starter-files-are-written-once.md) and [ADR 0005](docs/adr/0005-config-that-projects-rewrite-is-a-starter.md) before adding or removing one.
 
 ## Verification
 
@@ -25,7 +25,7 @@ just template-check-all       # all four
 ```
 
 The `render` job in `.github/workflows/test-template.yml` runs the same script, `scripts/template-check.sh`, so the local check and CI cannot drift apart.
-It renders to a temp directory outside the repository, and asserts the profile's files with `scripts/assert-profile.sh`, which also fails if the generated `AGENTS.md`, `README.md` or `CONTRIBUTING.md` mentions a `just` recipe the rendered justfile lacks.
+It renders to `rendered/<variant>/` at the repository root, gitignored and replaced on each run so the result can be browsed, including the built docs in `site/`, and asserts the profile's files with `scripts/assert-profile.sh`, which also fails if the generated `AGENTS.md`, `README.md` or `CONTRIBUTING.md` mentions a `just` recipe the rendered justfile lacks.
 The profiles are named combinations, not the full product of the questions; add one when a combination changes which files exist.
 
 By hand, if you need to poke at the result:
@@ -37,13 +37,13 @@ uvx copier copy --defaults --vcs-ref=HEAD \
   --data github_owner=someone-else \
   --data author_name="Ada Lovelace" \
   --data author_email=ada@example.com \
-  . rendered
-cd rendered && uv sync --group dev && uv run just
+  . rendered/manual
+cd rendered/manual && uv sync --group dev && uv run just
 ```
 
 `--vcs-ref=HEAD` is essential: without it Copier renders the latest tag, so you silently test the last release instead of your work.
 It is also what makes Copier pick up uncommitted changes, hence the dirty-state warning, which is expected.
-`rendered/` and `rendered-*/` are gitignored.
+Everything under `rendered/` is gitignored.
 Render from `.` rather than an absolute path: Copier records the source in `.copier-answers.yml`, and an absolute path containing the owner's name trips CI's leak check.
 Test all three `release` values; `just template-check-all` pairs them with the feature flags as CI does.
 Every conditional feature must be conditional in `AGENTS.md.jinja`, `README.md.jinja`, `CONTRIBUTING.md` and `_message_after_copy` too, or generated guidance goes stale silently.
@@ -75,7 +75,7 @@ What does go stale is short, and none of it is weekly:
 | Thing | Where | Cadence |
 |---|---|---|
 | `uv_build` range | `template/pyproject.toml.jinja` `[build-system]` | per uv minor |
-| `rev:` pins | `template/.pre-commit-config.yaml` | per release of uv, ruff, pyright, desphinx |
+| `rev:` pins | `template/.pre-commit-config.yaml.jinja` | per release of uv, ruff, pyright, desphinx |
 | Action versions | root and `template/.github/workflows/` | per major |
 | `requires-python`, classifiers, `.python-version`, CI matrices | several | per Python release |
 

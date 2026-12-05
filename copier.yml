@@ -34,6 +34,14 @@ package_name:
     Not a valid Python identifier
     {% endif %}
 
+# Separate from project_name for a project whose distribution is named apart
+# from its repository, e.g. `ukceh-catena` in NERC-CEH/catena.
+repo_name:
+  type: str
+  help: GitHub repository name, for URLs and the project recipes file <repo_name>.just
+  default: "{{ project_name }}"
+  validator: "{% if not repo_name %}Required{% endif %}"
+
 project_description:
   type: str
   help: One-line description of the project
@@ -60,6 +68,16 @@ copyright_holder:
   type: str
   help: Copyright holder — you, or your employer if they own the work
   default: "{{ author_name }}"
+
+# Sets ruff's pydocstyle convention, mkdocstrings' parser and the desphinx hook,
+# which must agree.
+docstring_style:
+  type: str
+  help: Docstring style
+  choices:
+    Google: google
+    NumPy: numpy
+  default: google
 
 # Sets the defaults of the questions below, and decides what no question asks
 # about: CONTRIBUTING.md, the coverage gate, and how many Pythons CI tests.
@@ -91,11 +109,6 @@ release:
   default: >-
     {% if kind != 'software' %}none{% elif with_pypi is defined and not with_pypi %}none{% else %}pypi{% endif %}
 
-with_cli:
-  type: bool
-  help: Include a Typer command line entry point?
-  default: false
-
 with_docs:
   type: bool
   help: Include a Zensical documentation site, deployed to GitHub Pages?
@@ -116,13 +129,13 @@ with_maths:
 # `--data with_marimo=true` with `--defaults`) to keep its notebook recipes.
 with_marimo:
   type: bool
-  help: Include marimo notebooks (notebooks/<name>/notebook.py), checked in CI and exported into the docs?
+  help: Include marimo notebooks (any .py outside src/, tests/ and docs/ defining a marimo App), checked in CI and exported into the docs?
   default: "{{ kind == 'research' }}"
 
 
 # Starter files: written by `copy`, never by `update`, so a project can rewrite
 # or delete them without conflicts, and a deleted one stays deleted (which
-# `_skip_if_exists` would recreate). See docs/adr/0004. Setting `_exclude`
+# `_skip_if_exists` would recreate). See docs/adr/0004 and 0005. Setting `_exclude`
 # replaces Copier's default list, so the first entries restate it. Patterns
 # match like .gitignore: one without a slash matches at any depth, so a root
 # file is written `/README.md`, or it would also exclude docs/adr/README.md.
@@ -137,13 +150,14 @@ _exclude:
   - .svn
   - "{% if _copier_operation == 'update' %}/README.md{% endif %}"
   - "{% if _copier_operation == 'update' %}/AGENTS.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}/CONTRIBUTING.md{% endif %}"
+  - "{% if _copier_operation == 'update' %}/.gitignore{% endif %}"
+  - "{% if _copier_operation == 'update' %}/zensical.toml{% endif %}"
   - "{% if _copier_operation == 'update' %}docs/index.md{% endif %}"
   - "{% if _copier_operation == 'update' %}docs/api.md{% endif %}"
   - "{% if _copier_operation == 'update' %}src/{{ package_name }}/__init__.py{% endif %}"
-  - "{% if _copier_operation == 'update' %}src/{{ package_name }}/cli.py{% endif %}"
   - "{% if _copier_operation == 'update' %}tests/test_init.py{% endif %}"
-  - "{% if _copier_operation == 'update' %}tests/test_cli.py{% endif %}"
-  - "{% if _copier_operation == 'update' %}notebooks/example/notebook.py{% endif %}"
+  - "{% if _copier_operation == 'update' %}notebooks/example.py{% endif %}"
 
 
 # There are deliberately no `_tasks`: declaring any would make `--trust`
@@ -178,6 +192,6 @@ _message_after_copy: |
     - the `lucide/smile` logo in zensical.toml
   {%- endif %}
   {%- if with_marimo %}
-    - the example notebook, notebooks/example/notebook.py
+    - the example notebook, notebooks/example.py
   {%- endif %}
     - the `greet` placeholder in src/{{ package_name }}/__init__.py

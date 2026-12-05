@@ -27,6 +27,7 @@ repos:
     rev: v0.1.0
     hooks:
       # Rewrite reST/Sphinx markup in docstrings and comments as Markdown.
-      # The style must match `docstring_style` in zensical.toml.
+      # The style must match `docstring_style` in zensical.toml. Quoted so
+      # that the template source is valid YAML for `pre-commit autoupdate`.
       - id: desphinx
-        args: [ --fix, --docstring-style, google ]
+        args: [ --fix, --docstring-style, "{{ docstring_style }}" ]

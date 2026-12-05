@@ -22,11 +22,7 @@ license-files = ["LICENSE"]
 license = "LicenseRef-TODO-CHOOSE-A-LICENSE"
 {%- endif %}
 requires-python = ">=3.12"
-{%- if with_cli %}
-dependencies = ["typer>=0.15.0"]
-{%- else %}
 dependencies = []
-{%- endif %}
 keywords = []
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -39,18 +35,15 @@ classifiers = [
 
 [project.urls]
 {%- if with_docs %}
-Homepage = "https://{{ github_owner|lower }}.github.io/{{ project_name }}"
+Homepage = "https://{{ github_owner|lower }}.github.io/{{ repo_name }}"
 {%- else %}
-Homepage = "https://github.com/{{ github_owner }}/{{ project_name }}"
+Homepage = "https://github.com/{{ github_owner }}/{{ repo_name }}"
 {%- endif %}
-Repository = "https://github.com/{{ github_owner }}/{{ project_name }}"
+Repository = "https://github.com/{{ github_owner }}/{{ repo_name }}"
 {%- if with_docs %}
-Documentation = "https://{{ github_owner|lower }}.github.io/{{ project_name }}"
+Documentation = "https://{{ github_owner|lower }}.github.io/{{ repo_name }}"
 {%- endif %}
-{% if with_cli %}
-[project.scripts]
-{{ project_name }} = "{{ package_name }}.cli:app"
-{% endif %}
+
 # These bounds are floors, not pins: `uv sync` already resolves to the newest
 # version each one allows, so raising them changes nothing for anyone. Do not
 # "freshen" them, by hand or by bot. They exist only to stop resolution
@@ -85,6 +78,11 @@ test = [
     "pytest-cov>=7.1.0",
 ]
 
+# Named explicitly, because uv_build otherwise expects the normalised
+# distribution name, which differs from the import name in general.
+[tool.uv.build-backend]
+module-name = "{{ package_name }}"
+
 [tool.pytest]
 testpaths = ["tests"]
 
@@ -116,39 +114,31 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 # Docstrings are required in the package only. A negated pattern, so tests,
-# notebooks and any hand-made scripts/ are exempt without being named here.
+# notebooks and any hand-made scripts are exempt without being named here.
 "!src/**" = ["D"]
 "tests/**" = ["E501"]
 {%- if with_marimo %}
-# Marimo notebooks are generated dataflow descriptions, not hand-written
-# modules, so several rules encode assumptions that are false for them:
+# Marimo notebooks are not listed here: they can live anywhere, and a path
+# pattern would also exempt the helper modules beside them. Each notebook
+# instead starts, below its script metadata, with
+#   # ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100
+# because several rules encode assumptions that are false for notebooks:
 #   B018    a bare trailing expression IS the cell's output mechanism.
 #   E501    long prose/URLs inside mo.md() cannot be rewrapped by ruff format,
 #           and a `# noqa` after the closing quotes flip-flops forever
 #           (marimo strips the two spaces, ruff format restores them).
 #   F841    exploratory cells leave unused variables around.
 #   RUF001  prose contains en dashes; RUF003 contains Greek letters.
-# Pre-emptive, and only active if "PL" is ever added to select above:
+#   RUF100  so the codes a notebook does not trigger yet are neither reported
+#           as unused nor stripped by `ruff check --fix`.
+# If "PL" is ever added to select above, add to that comment:
 #   PLR1711 ruff deletes the bare `return` that ends every cell and
 #           `marimo check --fix` re-adds it -- an infinite flip-flop.
 #   PLC0415 notebook imports live inside cells by design.
-"notebooks/**" = [
-    "B018",
-    "E501",
-    "F841",
-    "RUF001",
-    "RUF003",
-    "PLR1711",
-    "PLC0415",
-]
-{%- endif %}
-{%- if with_cli %}
-# Typer CLI modules use typer.Option()/Argument() in signature defaults.
-"src/{{ package_name }}/cli.py" = ["B008"]
 {%- endif %}
 
 [tool.ruff.lint.pydocstyle]
-convention = "google"
+convention = "{{ docstring_style }}"
 
 [tool.uv]
 # Resolve against the index as it was a week ago, so a same-day release cannot

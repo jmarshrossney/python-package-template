@@ -23,7 +23,7 @@ from pathlib import Path
 from packaging.version import InvalidVersion, Version
 
 ROOT = Path(__file__).resolve().parent.parent
-PRE_COMMIT_CONFIG = ROOT / "template/.pre-commit-config.yaml"
+PRE_COMMIT_CONFIG = ROOT / "template/.pre-commit-config.yaml.jinja"
 PYPROJECT = ROOT / "template/pyproject.toml.jinja"
 
 # The rev line belonging to the uv-pre-commit repo specifically, tolerating the

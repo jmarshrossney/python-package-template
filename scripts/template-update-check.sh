@@ -38,9 +38,9 @@ cd "$dst"
 # Starter files belong to the project once copied (see `_exclude` in
 # copier.yml). Edit every one, delete the last, and the update below must leave
 # each exactly as the project has it.
-starters=(README.md AGENTS.md docs/index.md docs/api.md src/demo_pkg/__init__.py
-    src/demo_pkg/cli.py tests/test_init.py tests/test_cli.py
-    notebooks/example/notebook.py)
+starters=(README.md AGENTS.md CONTRIBUTING.md .gitignore zensical.toml
+    docs/index.md docs/api.md src/demo_pkg/__init__.py tests/test_init.py
+    notebooks/example.py notebooks/example/notebook.py)
 present=()
 for f in "${starters[@]}"; do
     if [ -e "$f" ]; then present+=("$f"); fi

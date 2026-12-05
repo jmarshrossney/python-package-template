@@ -46,18 +46,19 @@ With `with_license=false` no `LICENSE` is written and the `license` field is set
 |---|---|---|
 | `project_name` | — | Distribution name, e.g. `my-package` |
 | `package_name` | derived from `project_name` | Import name; must be a valid identifier |
+| `repo_name` | `project_name` | GitHub repository name, for the repository and Pages URLs and `<repo_name>.just` |
 | `project_description` | — | One line |
 | `github_owner` | — | User or organisation |
 | `author_name` | — | |
 | `author_email` | — | |
 | `copyright_holder` | `author_name` | LICENSE and docs footer |
+| `docstring_style` | `google` | `google` or `numpy`, for ruff's pydocstyle convention, mkdocstrings and the desphinx hook |
 | `kind` | `software` | `research`: shared code for notebooks and scripts, never released. Sets the defaults below, drops CONTRIBUTING.md and the 90% coverage gate, and tests one Python in CI |
 | `with_license` | `true` for software | An MIT LICENSE. False leaves a loud placeholder instead |
 | `release` | `pypi` | Software only. `pypi`: `just release` and a PyPI publishing workflow. `github`: `just release` only; users install a tag. `none`: no release process; docs deploy from `main` |
-| `with_cli` | `false` | A Typer entry point, with tests |
 | `with_docs` | `true` | A Zensical site with an API reference, deployed to GitHub Pages. Answer no when another tool, such as a Quarto site, owns Pages |
 | `with_maths` | `true` for research | KaTeX in the docs |
-| `with_marimo` | `true` for research | marimo notebooks in `notebooks/<name>/notebook.py`, linted, run in CI, and exported into the docs. Non-marimo notebooks are out of scope: answer no and set them up by hand |
+| `with_marimo` | `true` for research | marimo notebooks anywhere outside `src/`, `tests/` and `docs/` (`notebooks/` by default), found by their `app = marimo.App(`, linted, run in CI, and exported into the docs. Non-marimo notebooks are out of scope: answer no and set them up by hand |
 
 Answer non-interactively by passing any of them with `--data`:
 
@@ -91,10 +92,10 @@ Run it interactively when the template has added questions, so you are asked the
 Copier gives a default no way to tell an update from a fresh copy, so `--defaults` answers a new question as for a new project.
 For a project made before `with_docs`, `with_maths` and `with_marimo` existed, that means a software project loses its notebook recipes, notebook CI and KaTeX unless you pass `--data with_marimo=true --data with_maths=true`.
 
-Starter files are written by `copier copy` and never touched by `copier update`, so each project can rewrite or delete them: `README.md`, `AGENTS.md`, `docs/index.md`, `docs/api.md`, the package's `__init__.py` and `cli.py`, their tests, and the example notebook.
-Changes to a starter reach new projects only; see [ADR 0004](docs/adr/0004-starter-files-are-written-once.md).
+Starter files are written by `copier copy` and never touched by `copier update`, so each project can rewrite or delete them: `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `.gitignore`, `zensical.toml`, `docs/index.md`, `docs/api.md`, the package's `__init__.py` and its test, and the example notebook.
+Changes to a starter reach new projects only; see [ADR 0004](docs/adr/0004-starter-files-are-written-once.md) and [ADR 0005](docs/adr/0005-config-that-projects-rewrite-is-a-starter.md).
 
-Project-specific `just` recipes go in `<project_name>.just`, which the generated justfile imports and the template never writes, so updates cannot conflict with them.
+Project-specific `just` recipes go in `<repo_name>.just`, which the generated justfile imports and the template never writes, so updates cannot conflict with them.
 
 ## What's in the generated project
 
@@ -107,7 +108,7 @@ Project-specific `just` recipes go in `<project_name>.just`, which the generated
 | [pytest](https://pytest.org/) | Tests, coverage | `[tool.pytest]` |
 | [zensical](https://zensical.org/) | Documentation site (`with_docs`) | `zensical.toml` |
 | [mkdocstrings](https://mkdocstrings.github.io/) | API reference from docstrings (`with_docs`) | `zensical.toml` |
-| [marimo](https://marimo.io/) + [marimo-md-export](https://github.com/jmarshrossney/marimo-md-export) | Notebooks with inline script metadata, run against the working tree and exported into the docs | `notebooks/` |
+| [marimo](https://marimo.io/) + [marimo-md-export](https://github.com/jmarshrossney/marimo-md-export) | Notebooks with inline script metadata, run against the working tree and exported into the docs | `notebooks/`, by default |
 | [pre-commit](https://pre-commit.com/) | uv-lock, ruff, pyright, [desphinx](https://github.com/jmarshrossney/desphinx) on commit | `.pre-commit-config.yaml` |
 | GitHub Actions | CI, Pages deploy, PyPI publish | `.github/workflows/` |
 
