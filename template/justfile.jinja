@@ -88,7 +88,7 @@ edit path:
 [group('notebooks')]
 [arg('path', pattern='\S+\.py')]
 new-notebook path:
-  uv run --quiet --script dev/notebooks.py new "$1" --release {{ release }} --repo {{ github_owner }}/{{ repo_name }}
+  uv run --quiet --script dev/notebooks.py new "$1" --release {{ release }} --repo {{ github_owner }}/{{ repo_name }}{% if with_docs %} --docs{% endif %}
 {%- endif %}
 {%- if with_docs %}
 

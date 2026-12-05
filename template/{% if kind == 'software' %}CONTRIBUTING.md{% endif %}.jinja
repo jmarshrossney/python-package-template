@@ -39,8 +39,8 @@ Edit one with `just edit notebooks/<path>.py`, which installs this package from 
 The documentation is built with [Zensical](https://zensical.org/) from the Markdown in `docs/`, plus an API reference generated from docstrings by [mkdocstrings](https://mkdocstrings.github.io/).
 {%- if with_marimo %}
 
-Notebook pages are **generated**: `just docs-notebooks` exports each notebook `<path>.py` to `docs/<path>.md`, with cell outputs rendered.
-A notebook can choose its page instead with a line below its `# ruff: noqa:` line, such as `# docs: guides/quickstart.md`, written to `docs/guides/quickstart.md`.
+Notebook pages are **generated**: `just docs-notebooks` exports each notebook to the page its script metadata declares, with cell outputs rendered.
+The page is `output` under `[tool.marimo-md-export]`, a path from the project root such as `docs/guides/quickstart.md`; `just new-notebook <path>` sets it to `docs/<path>.md`.
 `.gitignore` covers `docs/notebooks/`; add any other export path to it.
 `just docs` and `just docs-serve` do not re-export, so after editing a notebook run, for example, `just docs-notebooks notebooks/example.py`.
 Edit the notebook, not the Markdown.

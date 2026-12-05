@@ -101,12 +101,17 @@ uv sync --group dev
 # the index before check-canonical, whose `git diff` ignores untracked files.
 if [ -d notebooks ]; then
     uv run just new-notebook analysis/demo.py
-    # One choosing its own docs page, which must survive `check-canonical`.
+    # One moved to another docs page, which must survive `check-canonical`.
     uv run just new-notebook analysis/other.py
-    sed -i.bak '/^# ruff: noqa:/a\
-# docs: guides/other.md
-' analysis/other.py
-    rm analysis/other.py.bak
+    if grep -q '^docs-notebooks' justfile; then
+        sed -i.bak 's|^# output = "docs/analysis/other.md"$|# output = "docs/guides/other.md"|' analysis/other.py
+        rm analysis/other.py.bak
+        grep -q '^# output = "docs/guides/other.md"$' analysis/other.py \
+            || { echo "error: new-notebook did not declare its page" >&2; exit 1; }
+    elif grep -q 'marimo-md-export' analysis/other.py; then
+        echo "error: new-notebook declared a page without docs" >&2
+        exit 1
+    fi
     printf '"""Shared by the notebooks."""\n\nANSWER = 42\n' > analysis/helper.py
 fi
 git add -A
@@ -179,6 +184,18 @@ if [ "$variant" != "minimal" ]; then
     test -f docs/analysis/demo.md
     test -f docs/guides/other.md
     test ! -e docs/analysis/other.md
+    # A notebook without a page blocks its own export, not another's.
+    cp analysis/demo.py analysis/demo.py.orig
+    sed -i.bak '/^# \[tool\.marimo-md-export\]$/d;/^# output = /d' analysis/demo.py
+    uv run just docs-notebooks notebooks/example.py
+    if out=$(uv run just docs-notebooks analysis/demo.py 2>&1); then
+        echo "error: docs-notebooks exported a notebook that declares no page" >&2
+        exit 1
+    fi
+    grep -q 'output = "docs/analysis/demo.md"' <<< "$out" \
+        || { echo "error: docs-notebooks did not name the missing key: $out" >&2; exit 1; }
+    mv analysis/demo.py.orig analysis/demo.py
+    rm analysis/demo.py.bak
     uv run just docs
 fi
 # The default recipe, as a user runs it: the steps above call each recipe on

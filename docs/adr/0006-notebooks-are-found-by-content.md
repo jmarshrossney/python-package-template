@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted; amends decision 1 of [ADR 0003](0003-notebooks-declare-their-own-environment.md); decision 4 superseded by [ADR 0007](0007-notebook-exports-mirror-their-path-under-docs.md); `_notebook-paths` is now `dev/notebooks.py paths` ([ADR 0009](0009-notebook-tooling-lives-in-a-script.md)) |
+| **Status** | Accepted; amends decision 1 of [ADR 0003](0003-notebooks-declare-their-own-environment.md); decision 4 superseded by [ADR 0007](0007-notebook-exports-mirror-their-path-under-docs.md), in turn by [ADR 0010](0010-notebooks-declare-their-docs-page-in-their-script-metadata.md); `_notebook-paths` is now `dev/notebooks.py paths` ([ADR 0009](0009-notebook-tooling-lives-in-a-script.md)) |
 | **Date** | 2026-12-05 |
 
 ## Context

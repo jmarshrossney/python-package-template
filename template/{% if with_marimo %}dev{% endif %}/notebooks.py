@@ -43,7 +43,7 @@ NOTEBOOK = '''\
     # dependencies = [
     #     "marimo>={marimo}",
     #     "{package}",
-    # ]
+    # ]{output}
     # ///
     # ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100
 
@@ -135,6 +135,22 @@ def call(command: list[str], stdin: int | IO[Any] | None = None) -> int:
                 pass
 
 
+def metadata(notebook: str) -> dict[str, Any]:
+    """Return a notebook's inline script metadata, parsed."""
+    block = METADATA.search(Path(notebook).read_text(encoding="utf-8"))
+    if block is None:
+        fail(f"{notebook}: no inline script metadata (# /// script)")
+    try:
+        return tomllib.loads(
+            "".join(
+                line[2:] if line.startswith("# ") else line[1:]
+                for line in block["content"].splitlines(keepends=True)
+            )
+        )
+    except tomllib.TOMLDecodeError as e:
+        fail(f"{notebook}: invalid inline script metadata: {e}")
+
+
 def run(
     notebook: str,
     command: list[str],
@@ -150,16 +166,7 @@ def run(
     the metadata fails here too. `[tool.uv.sources]` in the metadata is not
     carried over. `extra` packages are added with `--with`.
     """
-    block = METADATA.search(Path(notebook).read_text(encoding="utf-8"))
-    if block is None:
-        fail(f"{notebook}: no inline script metadata (# /// script)")
-    meta = tomllib.loads(
-        "".join(
-            line[2:] if line.startswith("# ") else line[1:]
-            for line in block["content"].splitlines(keepends=True)
-        )
-    )
-
+    meta = metadata(notebook)
     own = canonicalize_name(project()["name"])
     extras: set[str] = set()
     requirements = []
@@ -226,8 +233,12 @@ def requirement(release: str, repo: str) -> str:
     return f"{url}@v{version}" if release == "github" else url
 
 
-def new(path: str, release: str, repo: str) -> None:
-    """Create a notebook with script metadata and the ruff exemptions."""
+def new(path: str, release: str, repo: str, docs: bool) -> None:
+    """Create a notebook with script metadata and the ruff exemptions.
+
+    With `docs`, the metadata also declares the notebook's page,
+    `docs/<path>.md`, which can be edited to anywhere under `docs/`.
+    """
     p = path.removeprefix("./")
     if not p.endswith(".py"):
         fail(f"a notebook path ends in .py: {p}")
@@ -248,6 +259,12 @@ def new(path: str, release: str, repo: str) -> None:
             marimo=marimo,
             package=requirement(release, repo),
             title=Path(p).stem,
+            output=(
+                "\n#\n# [tool.marimo-md-export]\n"
+                f'# output = "docs/{p.removesuffix(".py")}.md"'
+                if docs
+                else ""
+            ),
         ),
         encoding="utf-8",
     )
@@ -257,52 +274,60 @@ def new(path: str, release: str, repo: str) -> None:
     print(f"created {p}; open it with: just edit {p}")
 
 
-def export_target(notebook: str) -> str:
-    """Return where a notebook is exported to.
+def declared_page(notebook: str) -> str | None:
+    """Return the page a notebook declares, or None if it declares none.
 
-    `<path>.py` goes to `docs/<path>.md`, or to `docs/<that path>` if its
-    header, above `import marimo`, has a line `# docs: <that path>`.
+    The page is `output` under `[tool.marimo-md-export]` in its script metadata,
+    a path from the project root, as marimo-md-export resolves it against the
+    working directory. It must be a `.md` file under `docs/`.
     """
-    rel = None
-    for line in Path(notebook).read_text(encoding="utf-8").splitlines():
-        if line.startswith("import marimo"):
-            break
-        if line.startswith("# docs:"):
-            rel = line.removeprefix("# docs:").strip()
-            break
-    if not rel:
-        return f"docs/{notebook.removesuffix('.py')}.md"
+    config = metadata(notebook).get("tool", {}).get("marimo-md-export", {})
+    out = config.get("output") if isinstance(config, dict) else None
+    if out is None:
+        return None
+    parts = PurePosixPath(out).parts if isinstance(out, str) else ()
     if (
-        not rel.endswith(".md")
-        or rel.startswith("/")
-        or ".." in PurePosixPath(rel).parts
+        not isinstance(out, str)
+        or not out.endswith(".md")
+        or len(parts) < 2
+        or parts[0] != "docs"
+        or ".." in parts
     ):
         fail(
-            f"{notebook}: '# docs: {rel}' must be a relative path ending in .md, "
-            "without '..'"
+            f"{notebook}: [tool.marimo-md-export] output = {out!r} must be a "
+            "relative path under docs/ ending in .md, without '..'"
         )
-    return f"docs/{rel}"
+    return str(PurePosixPath(*parts))
 
 
 def export(paths: list[str]) -> None:
     """Export notebooks to Markdown with their rendered outputs.
 
-    Every notebook's target is worked out, not only the given ones', so that two
-    cannot claim one file. A tracked file is never overwritten: it is
-    hand-written.
+    Each given notebook must declare its page. Every declared page is checked
+    before any is exported, not only the given notebooks', so that two cannot
+    claim one file. A tracked file is never overwritten: it is hand-written.
+    The page is passed to marimo-md-export explicitly, which then ignores the
+    notebook's `output`, so any version will do.
     """
-    targets = {p: export_target(p) for p in all_notebooks()}
-    tracked = set(git("ls-files", "-z"))
-    for p, out in targets.items():
-        if out in tracked:
+    selected = notebooks(paths)
+    targets = {p: declared_page(p) for p in all_notebooks()}
+    for p in selected:
+        if targets[p] is None:
             fail(
-                f"{p} would overwrite {out}, which is tracked: give it a '# docs:' line"
+                f"{p}: declare its page with output = "
+                f'"docs/{p.removesuffix(".py")}.md", or another .md under docs/, '
+                "under [tool.marimo-md-export] in its script metadata"
             )
-    if dup := sorted(t for t, n in Counter(targets.values()).items() if n > 1):
+    declared = {p: out for p, out in targets.items() if out is not None}
+    tracked = set(git("ls-files", "-z"))
+    for p, out in declared.items():
+        if out in tracked:
+            fail(f"{p} would overwrite {out}, which is tracked")
+    if dup := sorted(t for t, n in Counter(declared.values()).items() if n > 1):
         fail(f"notebooks export to the same file: {' '.join(dup)}")
 
-    for p in notebooks(paths):
-        out = targets[p]
+    for p in selected:
+        out = declared[p]
         Path(out).parent.mkdir(parents=True, exist_ok=True)
         command = ["marimo-md-export", p, out]
         if status := run(p, command, ["marimo-md-export"], subprocess.DEVNULL):
@@ -366,6 +391,7 @@ def main() -> None:
     p.add_argument("path")
     p.add_argument("--release", choices=["pypi", "github", "none"], required=True)
     p.add_argument("--repo", required=True, help="OWNER/NAME")
+    p.add_argument("--docs", action="store_true", help="declare the page it exports to")
     p = sub.add_parser("export", help="export notebooks to Markdown, all if none")
     p.add_argument("paths", nargs="*")
     p = sub.add_parser("pins", help="pin notebooks to a release tag")
@@ -385,7 +411,7 @@ def main() -> None:
         case "run":
             sys.exit(run(args.notebook, args.command, args.extra))
         case "new":
-            new(args.path, args.release, args.repo)
+            new(args.path, args.release, args.repo, args.docs)
         case "export":
             export(args.paths)
         case "pins":
