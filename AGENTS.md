@@ -25,7 +25,7 @@ just template-check-all       # all four
 ```
 
 The `render` job in `.github/workflows/test-template.yml` runs the same script, `scripts/template-check.sh`, so the local check and CI cannot drift apart.
-It renders to a temp directory outside the repository, and asserts the profile's files with `scripts/assert-profile.sh`, which also fails if the generated `AGENTS.md`, `README.md` or `CONTRIBUTING.md` mentions a `just` recipe the rendered justfile lacks.
+It renders to `rendered/<variant>/` at the repository root, gitignored and replaced on each run so the result can be browsed, including the built docs in `site/`, and asserts the profile's files with `scripts/assert-profile.sh`, which also fails if the generated `AGENTS.md`, `README.md` or `CONTRIBUTING.md` mentions a `just` recipe the rendered justfile lacks.
 The profiles are named combinations, not the full product of the questions; add one when a combination changes which files exist.
 
 By hand, if you need to poke at the result:
@@ -37,13 +37,13 @@ uvx copier copy --defaults --vcs-ref=HEAD \
   --data github_owner=someone-else \
   --data author_name="Ada Lovelace" \
   --data author_email=ada@example.com \
-  . rendered
-cd rendered && uv sync --group dev && uv run just
+  . rendered/manual
+cd rendered/manual && uv sync --group dev && uv run just
 ```
 
 `--vcs-ref=HEAD` is essential: without it Copier renders the latest tag, so you silently test the last release instead of your work.
 It is also what makes Copier pick up uncommitted changes, hence the dirty-state warning, which is expected.
-`rendered/` and `rendered-*/` are gitignored.
+Everything under `rendered/` is gitignored.
 Render from `.` rather than an absolute path: Copier records the source in `.copier-answers.yml`, and an absolute path containing the owner's name trips CI's leak check.
 Test all three `release` values; `just template-check-all` pairs them with the feature flags as CI does.
 Every conditional feature must be conditional in `AGENTS.md.jinja`, `README.md.jinja`, `CONTRIBUTING.md` and `_message_after_copy` too, or generated guidance goes stale silently.

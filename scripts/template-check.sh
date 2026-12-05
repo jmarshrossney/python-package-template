@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Render the template and run the generated project's suite.
 #
+# The render is kept in rendered/<variant>/ at the repository root, which is
+# gitignored, replacing the last one, so the result can be browsed afterwards.
+#
 # Usage: scripts/template-check.sh [full|github|minimal|research]
 #
 # The `render` job in .github/workflows/test-template.yml runs this script, so
@@ -18,11 +21,12 @@ esac
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# Renders outside the repository: the generated project's `check-canonical`
-# runs `git diff --exit-code notebooks/`, which from a nested render would walk
-# up to this repository and pass vacuously.
-dst="$(mktemp -d)"
-trap 'rm -rf "$dst"' EXIT
+# Nested in this repository, so the render gets its own `git init` below before
+# anything runs git in it: otherwise `check-canonical` and `_notebook-paths`
+# would see this repository instead.
+dst="$root/rendered/$variant"
+mkdir -p "$root/rendered"
+rm -rf "$dst"
 
 # Named profiles, not the full product of the questions.
 all_on=(--data with_license=true --data with_docs=true
@@ -66,9 +70,9 @@ uvx copier copy --defaults --vcs-ref=HEAD \
     --data author_name="Ada Lovelace" \
     --data author_email=ada@example.com \
     "${flags[@]}" \
-    . "$dst/rendered"
+    . "$dst"
 
-cd "$dst/rendered"
+cd "$dst"
 
 # The same three assertions CI makes. See the workflow for why each exclusion
 # is there; the marimo-md-export and desphinx URLs, repository and docs site,
@@ -138,4 +142,11 @@ if [ "$variant" = "full" ]; then
     v=$(uv self version --short)
     grep -q "rev: $v$" .pre-commit-config.yaml
     grep -q "uv_build>=${v%.*}.0,<" pyproject.toml
+fi
+
+echo
+echo "render kept at rendered/$variant/"
+if [ -d site ]; then
+    echo "  docs: open rendered/$variant/site/index.html, or"
+    echo "        cd rendered/$variant && uv run just docs-serve"
 fi

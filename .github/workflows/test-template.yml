@@ -5,10 +5,9 @@ name: test-template
 # project's suite, which checks the template as what users actually receive,
 # including the render step itself.
 #
-# The generated project is rendered outside the workspace:
-# `just check-canonical` runs `git diff --exit-code notebooks/`, which would
-# walk up to this repository and pass vacuously if the generated project were
-# nested inside it.
+# `render` keeps its project in rendered/<variant>/ inside the workspace, with
+# its own `git init`, as the script does locally. The other jobs render to
+# $RUNNER_TEMP.
 
 on:
   push:

@@ -1,9 +1,8 @@
 # This is the *template repository's* gitignore. The one shipped to generated
 # projects is template/.gitignore.
 
-# Rendered output from `copier copy . <dest>` while testing the template.
+# Rendered output from `copier copy . rendered/<name>` and `just template-check`.
 /rendered/
-/rendered-*/
 
 # Python
 __pycache__/
