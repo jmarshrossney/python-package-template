@@ -31,8 +31,11 @@ case "$profile" in
         contains pyproject.toml '^license = "MIT"$'
         has CONTRIBUTING.md
         contains justfile '^release:'
+        contains justfile '^check-release-deps:'
         contains justfile '--cov-fail-under=90'
-        contains .github/workflows/ci.yml '"3.12", "3.13", "3.14", "3.15"'
+        contains pyproject.toml 'Python :: 3\.14",$'
+        omits pyproject.toml 'Python :: 3\.15'
+        contains .github/workflows/ci.yml 'fromJSON\(needs\.pythons'
         contains .github/workflows/docs.yml '^  release:'
         has docs/_static/js/katex.js
         contains zensical.toml 'arithmatex'
@@ -46,6 +49,7 @@ case "$profile" in
         contains pyproject.toml '^license = "LicenseRef-TODO-CHOOSE-A-LICENSE"$'
         has CONTRIBUTING.md
         omits justfile '^release:'
+        omits justfile 'check-release-deps'
         lacks docs
         lacks zensical.toml
         lacks .github/workflows/docs.yml
@@ -62,7 +66,10 @@ case "$profile" in
         omits README.md 'CONTRIBUTING'
         omits justfile '^release:'
         omits justfile 'cov-fail-under'
-        contains .github/workflows/ci.yml 'python-version: \["3.12"\]$'
+        # Research code runs on one interpreter, so CI tests that one.
+        contains pyproject.toml 'Python :: 3\.12",$'
+        omits pyproject.toml 'Python :: 3\.1[3-9]'
+        contains .github/workflows/ci.yml 'fromJSON\(needs\.pythons'
         contains .github/workflows/docs.yml '^  push:'
         has docs/_static/js/katex.js
         has "$nb"
@@ -86,7 +93,7 @@ case "$profile" in
     github)
         contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-repo@v0\.1\.0",$'
         contains justfile '^pin-notebooks:'
-        contains justfile 'github\\\.com/someone-else/demo-repo\)@v'
+        contains justfile '"someone-else" "demo-repo" \$paths <<'
         ;;
     research) contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-pkg",$' ;;
 esac

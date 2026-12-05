@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted; amends decision 1 of [ADR 0003](0003-notebooks-declare-their-own-environment.md) |
+| **Status** | Accepted; amends decision 1 of [ADR 0003](0003-notebooks-declare-their-own-environment.md); decision 4 superseded by [ADR 0007](0007-notebook-exports-mirror-their-path-under-docs.md) |
 | **Date** | 2026-12-05 |
 
 ## Context

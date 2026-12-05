@@ -71,7 +71,7 @@ uv run just test-cov         # pytest with coverage{% if kind == 'software' %}, 
 uv run just doctest          # run the doctest examples in src/
 {%- if with_docs %}
 {%- if with_marimo %}
-uv run just docs-notebooks   # export the notebooks to docs/notebooks/ (or give paths)
+uv run just docs-notebooks   # export the notebooks into docs/ (or give paths)
 uv run just docs             # zensical build, without re-exporting the notebooks
 {%- else %}
 uv run just docs             # zensical build

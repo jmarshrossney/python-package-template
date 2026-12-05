@@ -41,7 +41,7 @@ or individually:
 | `just doctest` | Run the doctest examples in `src/` |
 {%- if with_docs %}
 {%- if with_marimo %}
-| `just docs-notebooks [path...]` | Export the given notebooks (default all) to `docs/notebooks/` with their outputs |
+| `just docs-notebooks [path...]` | Export the given notebooks (default all) to `docs/` with their outputs |
 | `just docs` | `zensical build`, using the notebooks as last exported |
 {%- else %}
 | `just docs` | `zensical build` |
@@ -74,7 +74,9 @@ Edit one with `just edit notebooks/<path>.py`, which installs this package from 
 The documentation is built with [Zensical](https://zensical.org/) from the Markdown in `docs/`, plus an API reference generated from docstrings by [mkdocstrings](https://mkdocstrings.github.io/).
 {%- if with_marimo %}
 
-`docs/notebooks/` is **generated**: each notebook `<path>.py` is exported to `docs/notebooks/<path>.md`, less any leading `notebooks/`, with cell outputs rendered, by `just docs-notebooks`.
+Notebook pages are **generated**: `just docs-notebooks` exports each notebook `<path>.py` to `docs/<path>.md`, with cell outputs rendered.
+A notebook can choose its page instead with a line below its `# ruff: noqa:` line, such as `# docs: guides/quickstart.md`, written to `docs/guides/quickstart.md`.
+`.gitignore` covers `docs/notebooks/`; add any other export path to it.
 `just docs` and `just docs-serve` do not re-export, so after editing a notebook run, for example, `just docs-notebooks notebooks/example.py`.
 Edit the notebook, not the Markdown.
 {%- endif %}
@@ -91,7 +93,9 @@ Nothing is published to PyPI; users install a tag from GitHub.
 {%- endif %}
 
 1. `uv version --bump rc` (`0.2.0.dev1` → `0.2.0rc1`, `0.2.0rc1` → `0.2.0rc2`), or `--bump stable` for a full release, {% if release == 'github' and with_marimo %}then `just pin-notebooks` to move every notebook's tag to that version, {% endif %}and commit it to `main`.
-2. `just release`, which refuses a dev version, a dirty tree, {% if release == 'github' and with_marimo %}an unpinned notebook, {% endif %}or a `main` that differs from `origin/main`.
+2. `just release`, which refuses a dev version, a dirty tree, {% if release == 'github' and with_marimo %}an unpinned notebook, {% endif %}a `main` that differs from `origin/main`, or a stable version whose runtime dependencies or extras allow a pre-release (`just check-release-deps`).
+   It creates the GitHub release with notes generated from the PRs merged since the previous release; edit them on GitHub to add anything, such as upgrade steps, that a PR title cannot say.
+   For a stable release after pre-releases, check the notes cover everything since the last stable release, and if not, regenerate them on the release's edit page with that tag as the previous one.
 3. After a full release, `uv version --bump minor --bump dev` and commit, so a git install of `main` does not report the released version.
    After a pre-release, `main` keeps reporting the rc version until the next bump; that is accepted.
 

@@ -27,10 +27,12 @@ keywords = []
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
+  # CI tests exactly the Pythons listed here.
   "Programming Language :: Python :: 3.12",
+{%- if kind == 'software' %}
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
-  "Programming Language :: Python :: 3.15",
+{%- endif %}
 ]
 
 [project.urls]
