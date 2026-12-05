@@ -1,6 +1,12 @@
 # Run the quick check suite: lint, typecheck, test{% if with_marimo %}, run notebooks{% endif %}{% if with_docs %}, docs{% endif %}{% if with_marimo and with_docs %} (without re-exporting the notebooks){% endif %}.
 _:
-  @just lint typecheck test{% if with_marimo %} check-notebooks{% endif %}{% if with_docs %} docs{% endif %}
+  @just lint typecheck test
+{%- if with_marimo %}
+  @just check-notebooks
+{%- endif %}
+{%- if with_docs %}
+  @just docs
+{%- endif %}
 {%- if with_marimo %}
 
 # Order matters: `marimo check --fix` prunes cell return tuples, which can

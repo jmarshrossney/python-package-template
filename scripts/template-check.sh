@@ -173,6 +173,9 @@ if [ "$variant" != "minimal" ]; then
     test ! -e docs/analysis/other.md
     uv run just docs
 fi
+# The default recipe, as a user runs it: the steps above call each recipe on
+# its own, so they cannot catch one recipe's arguments swallowing the next.
+uv run just
 uv build
 # The generated CI's `smoke` job: the built wheel installs and runs on its own.
 uv run --isolated --no-project --with dist/*.whl python -c "import $pkg"
