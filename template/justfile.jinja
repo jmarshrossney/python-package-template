@@ -331,7 +331,7 @@ bump:
   # uv_build; forcing PEP 517 checks what other frontends and uv versions see.
   uv build --force-pep517 --wheel --out-dir "$(mktemp -d)" >/dev/null \
     || { echo "uv_build>=$floor is not installable; it may be newer than the exclude-newer cutoff" >&2; exit 1; }
-  @git --no-pager diff --stat
+  git --no-pager diff --stat
 {%- if release != 'none' %}
 
 # Tag the pyproject.toml version and publish it as a GitHub release{% if release == 'pypi' %} and to PyPI{% endif %}.
