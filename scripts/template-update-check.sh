@@ -19,13 +19,7 @@ tag="${OLD_TAG:-$(git describe --tags --abbrev=0)}"
 dst="$(mktemp -d)/old"
 
 uvx copier copy --defaults --vcs-ref="$tag" \
-    --data project_name=demo-pkg \
-    --data project_description="Does a thing." \
-    --data github_owner=someone-else \
-    --data author_name="Ada Lovelace" \
-    --data author_email=ada@example.com \
-    "$@" \
-    . "$dst"
+    --data-file scripts/demo-answers.yml "$@" . "$dst"
 
 # Rendering from `.` (to keep absolute paths out of the leak check) records
 # `_src_path: .`, which `update` resolves relative to the project and fails
@@ -38,6 +32,7 @@ cd "$dst"
 # Starter files belong to the project once copied (see `_exclude` in
 # copier.yml). Edit every one, delete the last, and the update below must leave
 # each exactly as the project has it.
+# notebooks/example/notebook.py is the v0.4.x example, for OLD_TAG=v0.4.*.
 starters=(README.md AGENTS.md CONTRIBUTING.md .gitignore zensical.toml
     docs/index.md docs/api.md src/demo_pkg/__init__.py tests/test_init.py
     notebooks/example.py notebooks/example/notebook.py)
@@ -79,13 +74,7 @@ fi
 # though only for a file the template added or changed since OLD_TAG.
 fresh="$(dirname "$dst")/fresh"
 (cd "$root" && uvx copier copy --quiet --defaults --vcs-ref=HEAD \
-    --data project_name=demo-pkg \
-    --data project_description="Does a thing." \
-    --data github_owner=someone-else \
-    --data author_name="Ada Lovelace" \
-    --data author_email=ada@example.com \
-    "$@" \
-    . "$fresh")
+    --data-file scripts/demo-answers.yml "$@" . "$fresh")
 missing=0
 while read -r f; do
     for s in "${starters[@]}"; do [ "$f" != "$s" ] || continue 2; done

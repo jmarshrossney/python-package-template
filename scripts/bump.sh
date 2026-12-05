@@ -20,10 +20,10 @@ uvx pre-commit autoupdate -c template/.pre-commit-config.yaml.jinja
 
 echo
 echo "==> pinning uv to the newest release the cutoff allows"
-uv run --quiet "$scripts/pin_uv.py"
+uv run --quiet "$scripts/uv_pins.py" pin
 
 echo
-uv run --quiet "$scripts/check_versions.py"
+uv run --quiet "$scripts/uv_pins.py" check
 
 echo
 echo "==> what changed"

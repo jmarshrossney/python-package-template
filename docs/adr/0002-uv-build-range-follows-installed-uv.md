@@ -25,7 +25,7 @@ A project cannot simply set the floor to its installed uv.
 
 ## Decision
 
-1. **The `uv_build` range is the whole minor of the hook's rev:** `>=X.Y.0,<X.(Y+1).0`. `scripts/check_versions.py` and CI enforce this.
+1. **The `uv_build` range is the whole minor of the hook's rev:** `>=X.Y.0,<X.(Y+1).0`. `scripts/uv_pins.py check` and CI enforce this.
 2. **Generated projects get `just bump`.** It pins the hook to `uv self version`, writes the matching range, updates the ruff and pyright hooks, relocks, and builds with `uv build --force-pep517` to check that `uv_build` still resolves.
 3. **The template's own `just bump` still pins the hook to a release at least a week old**, then writes the same range, so a freshly rendered project resolves on day one.
 

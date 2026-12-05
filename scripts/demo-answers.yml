@@ -1,0 +1,7 @@
+# The demo identity every test render uses, so the leak checks know what to
+# expect. Profile answers are passed with --data, which takes precedence.
+project_name: demo-pkg
+project_description: Does a thing.
+github_owner: someone-else
+author_name: Ada Lovelace
+author_email: ada@example.com

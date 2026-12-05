@@ -17,7 +17,7 @@ template-update-check *args:
 
 # Assert the uv_build range is the whole minor of the uv-pre-commit rev.
 check-versions:
-    @uv run --quiet scripts/check_versions.py
+    @uv run --quiet scripts/uv_pins.py check
 
 # Bump dependency versions.
 bump:

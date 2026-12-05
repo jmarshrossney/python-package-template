@@ -52,7 +52,7 @@ fi
 # Before tagging, so a pushed tag is never left without its release.
 gh auth status >/dev/null || { echo "gh is not logged in" >&2; exit 1; }
 
-uv run --quiet "$root/scripts/check_versions.py"
+uv run --quiet "$root/scripts/uv_pins.py" check
 
 # Explicit, because GitHub otherwise starts from the previous *release*, and
 # tags before v0.5.1 have none.

@@ -13,42 +13,7 @@ uv sync
 ```
 
 A [`justfile`](justfile) provides the common tasks.
-Run the checks{% if with_docs %} and build the docs{% endif %}{% if with_marimo and with_docs %}, without re-exporting the notebooks,{% endif %} with
-
-```sh
-uv run just
-```
-
-or individually:
-
-| Command | What it does |
-|---|---|
-{%- if with_marimo %}
-| `just lint` | `ruff format`, `marimo check --fix`, `ruff check --fix`, `marimo check --strict` |
-{%- else %}
-| `just lint` | `ruff format`, `ruff check --fix` |
-{%- endif %}
-| `just lint-check` | Non-mutating variant, used by CI |
-{%- if with_marimo %}
-| `just check-canonical` | Asserts the notebooks are in marimo's canonical form |
-| `just check-notebooks [path...]` | Runs the notebooks against the working tree — the only step that executes cells |
-| `just new-notebook <path>` | Creates a notebook with its script metadata and ruff exemptions |
-| `just edit <path>` | Opens a notebook in marimo, against the working tree |
-{%- endif %}
-| `just typecheck` | `pyright` |
-| `just test` | `pytest` |
-| `just test-cov` | `pytest` with coverage, failing under 90% |
-| `just doctest` | Run the doctest examples in `src/` |
-{%- if with_docs %}
-{%- if with_marimo %}
-| `just docs-notebooks [path...]` | Export the given notebooks (default all) to `docs/` with their outputs |
-| `just docs` | `zensical build`, using the notebooks as last exported |
-{%- else %}
-| `just docs` | `zensical build` |
-{%- endif %}
-| `just docs-serve` | The same, with a live-reloading local server |
-{%- endif %}
-| `just bump` | Pin the uv hook and `uv_build` to the installed uv, update the ruff and pyright hooks, relock |
+Run every check{% if with_docs %} and build the docs{% endif %} with `uv run just`, and list the other recipes, each with a one-line description, with `uv run just --list`.
 
 The recipes call tools installed in the project's virtual environment, so prefix each command with `uv run`, e.g. `uv run just test`, unless that environment is activated (for example by direnv).
 

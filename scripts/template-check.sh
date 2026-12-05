@@ -31,7 +31,6 @@ rm -rf "$dst"
 # Named profiles, not the full product of the questions.
 all_on=(--data with_license=true --data with_docs=true
     --data with_maths=true --data with_marimo=true)
-description="Does a thing."
 # Import name, as the generated smoke check imports it.
 pkg=demo_pkg
 case "$variant" in
@@ -48,7 +47,7 @@ case "$variant" in
         flags=(--data kind=software --data release=none
             --data with_license=false --data with_docs=false --data with_marimo=false)
         # No full stop: the module docstring must add one, or ruff's D415 fails.
-        description="Does a thing"
+        flags+=(--data project_description="Does a thing")
         ;;
     # Everything else from the `kind` defaults: no release, no licence.
     # And numpy docstrings, which no other profile uses.
@@ -64,13 +63,7 @@ cd "$root"
 # --vcs-ref=HEAD tests the working tree rather than the last release. The
 # dirty-state warning Copier prints is expected.
 uvx copier copy --defaults --vcs-ref=HEAD \
-    --data project_name=demo-pkg \
-    --data project_description="$description" \
-    --data github_owner=someone-else \
-    --data author_name="Ada Lovelace" \
-    --data author_email=ada@example.com \
-    "${flags[@]}" \
-    . "$dst"
+    --data-file scripts/demo-answers.yml "${flags[@]}" . "$dst"
 
 cd "$dst"
 
