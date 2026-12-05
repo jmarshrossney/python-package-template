@@ -10,6 +10,11 @@
 #     "{{ project_name }} @ git+https://github.com/{{ github_owner }}/{{ repo_name }}",
 {%- endif %}
 # ]
+{%- if with_docs %}
+#
+# [tool.marimo-md-export]
+# output = "docs/notebooks/example.md"
+{%- endif %}
 # ///
 # ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100
 

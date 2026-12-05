@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted; supersedes decision 4 of [ADR 0006](0006-notebooks-are-found-by-content.md) |
+| **Status** | Superseded by [ADR 0010](0010-notebooks-declare-their-docs-page-in-their-script-metadata.md); it superseded decision 4 of [ADR 0006](0006-notebooks-are-found-by-content.md) |
 | **Date** | 2026-12-05 |
 
 ## Context

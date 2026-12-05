@@ -99,11 +99,13 @@ case "$profile" in
         contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-repo@v0\.1\.0",$'
         contains justfile '^pin-notebooks:'
         contains justfile '--repo someone-else/demo-repo\)?$'
-        contains justfile 'new .*--release github --repo someone-else/demo-repo$'
+        contains justfile 'new .*--release github --repo someone-else/demo-repo --docs$'
         ;;
     research) contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-pkg",$' ;;
 esac
 [ "$profile" = github ] || omits justfile 'pin-notebooks'
+# Every profile with notebooks has docs, so the example declares its page.
+[ ! -e "$nb" ] || contains "$nb" '^# output = "docs/notebooks/example\.md"$'
 
 case "$profile" in
     github)

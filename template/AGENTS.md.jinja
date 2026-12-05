@@ -27,7 +27,8 @@ Run notebooks through the recipes (`just check-notebooks`, `just edit <path>`), 
 The environment holds nothing else, so a dependency missing from the metadata fails there too.
 `python <notebook>` ignores the metadata, and `uv run <notebook>` ignores the working tree.
 {%- if with_docs %}
-`just docs-notebooks` writes each `<path>.py` to `docs/<path>.md`, or to `docs/<other>.md` if the notebook has a line `# docs: <other>.md` below its `# ruff: noqa:` line: edit the notebook, not the Markdown.
+Each notebook declares its docs page in its script metadata, as `output` under `[tool.marimo-md-export]`: a path under `docs/`, from the project root, which `just docs-notebooks` writes to and refuses to run without.
+Edit the notebook, not the Markdown.
 It refuses to overwrite a tracked file, and warns about an export that is not gitignored; `.gitignore` covers `docs/notebooks/` only.
 {%- endif %}
 Every notebook starts, below its metadata, with `# ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100`, which stops ruff and marimo undoing each other's fixes; `pyproject.toml` explains each code.
