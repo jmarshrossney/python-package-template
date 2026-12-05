@@ -14,19 +14,31 @@ Built with
 ## Installation
 
 {% if release == 'pypi' -%}
-```sh
-pip install {{ project_name }}
-```
+{%- set uv_cmd = 'uv add ' ~ project_name -%}
+{%- set pip_cmd = 'pip install ' ~ project_name -%}
 {%- elif release == 'github' -%}
-```sh
-pip install git+https://github.com/{{ github_owner }}/{{ repo_name }}@vX.Y.Z
-```
+{%- set url = 'git+https://github.com/' ~ github_owner ~ '/' ~ repo_name -%}
+{%- set uv_cmd = 'uv add ' ~ url ~ ' --tag vX.Y.Z' -%}
+{%- set pip_cmd = 'pip install ' ~ url ~ '@vX.Y.Z' -%}
+{%- else -%}
+{%- set url = 'git+https://github.com/' ~ github_owner ~ '/' ~ repo_name -%}
+{%- set uv_cmd = 'uv add ' ~ url -%}
+{%- set pip_cmd = 'pip install ' ~ url -%}
+{%- endif -%}
+=== "uv"
+
+    ```sh
+    {{ uv_cmd }}
+    ```
+
+=== "pip"
+
+    ```sh
+    {{ pip_cmd }}
+    ```
+{%- if release == 'github' %}
 
 Replace `vX.Y.Z` with a [release](https://github.com/{{ github_owner }}/{{ repo_name }}/releases) tag.
-{%- else -%}
-```sh
-pip install git+https://github.com/{{ github_owner }}/{{ repo_name }}
-```
 {%- endif %}
 
 ## Usage
