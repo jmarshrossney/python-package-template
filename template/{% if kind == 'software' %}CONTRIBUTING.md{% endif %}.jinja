@@ -32,6 +32,7 @@ or individually:
 {%- if with_marimo %}
 | `just check-canonical` | Asserts the notebooks are in marimo's canonical form |
 | `just check-notebooks [path...]` | Runs the notebooks against the working tree — the only step that executes cells |
+| `just new-notebook <path>` | Creates a notebook with its script metadata and ruff exemptions |
 | `just edit <path>` | Opens a notebook in marimo, against the working tree |
 {%- endif %}
 | `just typecheck` | `pyright` |
@@ -62,7 +63,7 @@ pre-commit install
 ## Notebooks
 
 A [marimo](https://marimo.io/) notebook is any `.py` file outside `src/`, `tests/` and `docs/` that defines `app = marimo.App(`, so it can live in any directory (`notebooks/` by default), with helper modules and data beside it.
-Start each one, below its script metadata, with `# ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100`; `pyproject.toml` explains why.
+Create one with `just new-notebook <path>`, or start it by hand, below its script metadata, with `# ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100`; `pyproject.toml` explains why.
 Each lists its own dependencies, this package included, in its inline script metadata.
 Edit one with `just edit notebooks/<path>.py`, which installs this package from your working tree rather than the published copy the metadata names.
 {%- endif %}

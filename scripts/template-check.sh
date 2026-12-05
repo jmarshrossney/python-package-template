@@ -93,20 +93,20 @@ fi
 
 [ "$fail" -eq 0 ] || exit 1
 
-# A notebook outside notebooks/, and a helper module beside it, which marimo
-# would reject as a notebook: the recipes must find notebooks by content,
-# anywhere, and leave the helper to ruff alone.
-if [ -d notebooks ]; then
-    mkdir analysis
-    cp notebooks/example.py analysis/demo.py
-    printf '"""Shared by the notebooks."""\n\nANSWER = 42\n' > analysis/helper.py
-fi
-
 # check-canonical diffs the working tree, so it needs to be a repo. Not
 # `uv sync --locked`: a fresh render has no uv.lock, this call writes it.
 git init -q .
-git add -A
 uv sync --group dev
+
+# A notebook outside notebooks/, made by `new-notebook`, and a helper module
+# beside it, which marimo would reject as a notebook: the recipes must find
+# notebooks by content, anywhere, and leave the helper to ruff alone. Added to
+# the index before check-canonical, whose `git diff` ignores untracked files.
+if [ -d notebooks ]; then
+    uv run just new-notebook analysis/demo.py
+    printf '"""Shared by the notebooks."""\n\nANSWER = 42\n' > analysis/helper.py
+fi
+git add -A
 uv run just lint-check
 # Only notebooks are exempt from ruff rules, by their own `# ruff: noqa`: a
 # helper beside one must still fail on a bare expression.

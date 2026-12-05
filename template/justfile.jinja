@@ -103,6 +103,76 @@ edit path:
   p=$(just _notebook-paths "$1")
   just _notebook-env "$p" -- marimo edit --no-sandbox "$p"
 
+# The metadata names this package as a reader installs it, never by path: the
+# recipes swap in the working tree (see `_notebook-env`).
+{%- if release == 'pypi' %} The floor is the current
+# major.minor, which a reader can install only once it is published.
+{%- elif release == 'github' %} The tag is the current
+# version's; `pin-notebooks` moves it at each release.
+{%- else %} It tracks main, as the
+# docs do.
+{%- endif %}
+[doc('Create a marimo notebook, with script metadata and ruff exemptions. arg: its path')]
+[group('notebooks')]
+[positional-arguments]
+new-notebook path:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  p=${1#./}
+  [[ $p == *.py ]] || { echo "a notebook path ends in .py: $p" >&2; exit 1; }
+  [[ ! -e $p ]] || { echo "$p already exists" >&2; exit 1; }
+  case $p in
+    src/* | tests/* | docs/*) echo "notebooks cannot live in src/, tests/ or docs/: $p" >&2; exit 1 ;;
+  esac
+  python=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['requires-python'])")
+  marimo=$(marimo --version)
+{%- if release == 'pypi' %}
+  IFS=. read -r major minor _ <<< "$(uv version --short)"
+  pkg="{{ project_name }}>=$major.$minor"
+{%- elif release == 'github' %}
+  pkg="{{ project_name }} @ git+https://github.com/{{ github_owner }}/{{ repo_name }}@v$(uv version --short)"
+{%- else %}
+  pkg="{{ project_name }} @ git+https://github.com/{{ github_owner }}/{{ repo_name }}"
+{%- endif %}
+  mkdir -p "$(dirname "$p")"
+  cat > "$p" <<EOF
+  # /// script
+  # requires-python = "$python"
+  # dependencies = [
+  #     "marimo>=$marimo",
+  #     "$pkg",
+  # ]
+  # ///
+  # ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100
+
+  import marimo
+
+  __generated_with = "$marimo"
+  app = marimo.App(width="medium")
+
+
+  @app.cell(hide_code=True)
+  def _(mo):
+      mo.md("""
+      # $(basename "$p" .py)
+      """)
+
+
+  @app.cell
+  def _():
+      import marimo as mo
+
+      return (mo,)
+
+
+  if __name__ == "__main__":
+      app.run()
+  EOF
+  # Into whatever form the installed marimo and ruff consider canonical.
+  marimo check --fix "$p" >/dev/null || true
+  ruff format --quiet "$p"
+  echo "created $p; open it with: just edit $p"
+
 # A notebook is any `.py` file outside src/, tests/ and docs/ that defines
 # `app = marimo.App(`, so notebooks can live anywhere, with helper modules beside
 # them. Candidates come from git, which skips .venv and anything ignored, or

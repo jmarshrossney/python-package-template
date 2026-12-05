@@ -50,6 +50,7 @@ uv run just lint-check       # non-mutating variant, used by CI
 {%- if with_marimo %}
 uv run just check-canonical  # assert the notebooks are in marimo's canonical form
 uv run just check-notebooks  # run the notebooks against the working tree (or give paths)
+uv run just new-notebook <path>  # create a notebook, with metadata and ruff exemptions
 uv run just edit <path>      # open a notebook in marimo
 {%- endif %}
 uv run just typecheck        # pyright
