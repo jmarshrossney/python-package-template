@@ -85,7 +85,7 @@ testpaths = ["tests"]
 [tool.pyright]
 venvPath = "."
 venv = ".venv"
-include = ["src/", "tests/"]
+include = ["src/", "tests/"{% if with_marimo %}, "dev/"{% endif %}]
 
 [tool.ruff]
 line-length = 88

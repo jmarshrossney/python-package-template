@@ -40,6 +40,8 @@ case "$profile" in
         has docs/_static/js/katex.js
         contains zensical.toml 'arithmatex'
         has "$nb"
+        has dev/notebooks.py
+        contains pyproject.toml '"dev/"\]$'
         contains .gitignore '^notes/$'
         ;;
     minimal)
@@ -55,6 +57,8 @@ case "$profile" in
         lacks .github/workflows/docs.yml
         omits pyproject.toml 'zensical|mkdocstrings|marimo'
         lacks notebooks
+        lacks dev
+        omits pyproject.toml '"dev/"'
         omits justfile 'marimo|notebook'
         omits .github/workflows/ci.yml 'canonical|notebooks'
         omits AGENTS.md 'marimo|zensical|docs/'
@@ -73,6 +77,7 @@ case "$profile" in
         contains .github/workflows/docs.yml '^  push:'
         has docs/_static/js/katex.js
         has "$nb"
+        has dev/notebooks.py
         # Research notes/ hold the committed log and report.
         omits .gitignore '^notes/$'
         ;;
@@ -93,7 +98,8 @@ case "$profile" in
     github)
         contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-repo@v0\.1\.0",$'
         contains justfile '^pin-notebooks:'
-        contains justfile '"someone-else" "demo-repo" \$paths <<'
+        contains justfile '--repo someone-else/demo-repo\)?$'
+        contains justfile 'new .*--release github --repo someone-else/demo-repo$'
         ;;
     research) contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-pkg",$' ;;
 esac

@@ -22,7 +22,7 @@ esac
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Nested in this repository, so the render gets its own `git init` below before
-# anything runs git in it: otherwise `check-canonical` and `_notebook-paths`
+# anything runs git in it: otherwise `check-canonical` and `dev/notebooks.py`
 # would see this repository instead.
 dst="$root/rendered/$variant"
 mkdir -p "$root/rendered"
@@ -110,6 +110,13 @@ if [ -d notebooks ]; then
     printf '"""Shared by the notebooks."""\n\nANSWER = 42\n' > analysis/helper.py
 fi
 git add -A
+# Every notebook recipe takes its list from here, and an empty list passes
+# lint and check-notebooks vacuously.
+if [ -d notebooks ]; then
+    found=$(uv run --quiet --script dev/notebooks.py paths)
+    [ "$found" = "$(printf 'analysis/demo.py\nanalysis/other.py\nnotebooks/example.py')" ] \
+        || { echo "error: notebooks.py paths found: $found" >&2; exit 1; }
+fi
 uv run just lint-check
 # Only notebooks are exempt from ruff rules, by their own `# ruff: noqa`: a
 # helper beside one must still fail on a bare expression.
@@ -138,8 +145,9 @@ if [ -d notebooks ]; then
     cp pyproject.toml pyproject.toml.orig
     printf '\n[project.optional-dependencies]\nprobe = ["tomli-w"]\n' >> pyproject.toml
     printf '# /// script\n# dependencies = ["demo-pkg[probe]>=0.1"]\n# ///\n' > probe.py
-    uv run --no-sync just _notebook-env probe.py -- python -c "import tomli_w, $pkg"
-    if uv run --no-sync just _notebook-env probe.py -- python -c "import pytest" 2>/dev/null; then
+    nbrun=(uv run --quiet --script dev/notebooks.py run probe.py --)
+    "${nbrun[@]}" python -c "import tomli_w, $pkg"
+    if "${nbrun[@]}" python -c "import pytest" 2>/dev/null; then
         echo "error: a notebook environment sees the project's .venv" >&2
         exit 1
     fi
@@ -181,16 +189,17 @@ uv build
 uv run --isolated --no-project --with dist/*.whl python -c "import $pkg"
 # Pins are written to the script metadata only, tag or no tag, .git or not,
 # whatever the owner's case; a link in the notebook body is left alone.
-if grep -q '^_notebook-pins' justfile; then
+if grep -q '^pin-notebooks:' justfile; then
+    pins=(uv run --quiet --script dev/notebooks.py pins --repo someone-else/demo-repo)
     nb=analysis/demo.py
     sed -i.bak -E 's#git\+https://github\.com/someone-else/demo-repo@v[^"]*"#git+https://github.com/Someone-Else/demo-repo.git"#' "$nb"
     printf '# see "https://github.com/someone-else/demo-repo"\n' >> "$nb"
     rm "$nb.bak"
-    [ "$(uv run just _notebook-pins 9.9.9 check)" = "$(printf 'analysis/demo.py\nanalysis/other.py\nnotebooks/example.py')" ] \
-        || { echo "error: _notebook-pins check missed an unpinned notebook" >&2; exit 1; }
-    uv run just _notebook-pins 9.9.9 write
-    [ -z "$(uv run just _notebook-pins 9.9.9 check)" ] \
-        || { echo "error: _notebook-pins write left a notebook unpinned" >&2; exit 1; }
+    [ "$("${pins[@]}" check 9.9.9)" = "$(printf 'analysis/demo.py\nanalysis/other.py\nnotebooks/example.py')" ] \
+        || { echo "error: pins check missed an unpinned notebook" >&2; exit 1; }
+    "${pins[@]}" write 9.9.9
+    [ -z "$("${pins[@]}" check 9.9.9)" ] \
+        || { echo "error: pins write left a notebook unpinned" >&2; exit 1; }
     grep -q 'Someone-Else/demo-repo.git@v9.9.9"' "$nb"
     grep -q '^# see "https://github.com/someone-else/demo-repo"$' "$nb"
     git checkout -- "$nb" analysis/other.py notebooks/example.py
