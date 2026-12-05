@@ -61,7 +61,8 @@ pre-commit install
 
 ## Notebooks
 
-A [marimo](https://marimo.io/) notebook is any `.py` file under `notebooks/` that defines `app = marimo.App(`, so helper modules and data can sit beside it.
+A [marimo](https://marimo.io/) notebook is any `.py` file outside `src/`, `tests/` and `docs/` that defines `app = marimo.App(`, so it can live in any directory (`notebooks/` by default), with helper modules and data beside it.
+Start each one, below its script metadata, with `# ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100`; `pyproject.toml` explains why.
 Each lists its own dependencies, this package included, in its inline script metadata.
 Edit one with `just edit notebooks/<path>.py`, which installs this package from your working tree rather than the published copy the metadata names.
 {%- endif %}
@@ -72,7 +73,7 @@ Edit one with `just edit notebooks/<path>.py`, which installs this package from 
 The documentation is built with [Zensical](https://zensical.org/) from the Markdown in `docs/`, plus an API reference generated from docstrings by [mkdocstrings](https://mkdocstrings.github.io/).
 {%- if with_marimo %}
 
-`docs/notebooks/` is **generated**: each notebook `notebooks/<path>.py` is exported to `docs/notebooks/<path>.md`, with cell outputs rendered, by `just docs-notebooks`.
+`docs/notebooks/` is **generated**: each notebook `<path>.py` is exported to `docs/notebooks/<path>.md`, less any leading `notebooks/`, with cell outputs rendered, by `just docs-notebooks`.
 `just docs` and `just docs-serve` do not re-export, so after editing a notebook run, for example, `just docs-notebooks notebooks/example.py`.
 Edit the notebook, not the Markdown.
 {%- endif %}

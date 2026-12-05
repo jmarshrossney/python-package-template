@@ -58,7 +58,7 @@ With `with_license=false` no `LICENSE` is written and the `license` field is set
 | `release` | `pypi` | Software only. `pypi`: `just release` and a PyPI publishing workflow. `github`: `just release` only; users install a tag. `none`: no release process; docs deploy from `main` |
 | `with_docs` | `true` | A Zensical site with an API reference, deployed to GitHub Pages. Answer no when another tool, such as a Quarto site, owns Pages |
 | `with_maths` | `true` for research | KaTeX in the docs |
-| `with_marimo` | `true` for research | marimo notebooks anywhere under `notebooks/`, found by their `app = marimo.App(`, linted, run in CI, and exported into the docs. Non-marimo notebooks are out of scope: answer no and set them up by hand |
+| `with_marimo` | `true` for research | marimo notebooks anywhere outside `src/`, `tests/` and `docs/` (`notebooks/` by default), found by their `app = marimo.App(`, linted, run in CI, and exported into the docs. Non-marimo notebooks are out of scope: answer no and set them up by hand |
 
 Answer non-interactively by passing any of them with `--data`:
 
@@ -108,7 +108,7 @@ Project-specific `just` recipes go in `<repo_name>.just`, which the generated ju
 | [pytest](https://pytest.org/) | Tests, coverage | `[tool.pytest]` |
 | [zensical](https://zensical.org/) | Documentation site (`with_docs`) | `zensical.toml` |
 | [mkdocstrings](https://mkdocstrings.github.io/) | API reference from docstrings (`with_docs`) | `zensical.toml` |
-| [marimo](https://marimo.io/) + [marimo-md-export](https://github.com/jmarshrossney/marimo-md-export) | Notebooks with inline script metadata, run against the working tree and exported into the docs | `notebooks/` |
+| [marimo](https://marimo.io/) + [marimo-md-export](https://github.com/jmarshrossney/marimo-md-export) | Notebooks with inline script metadata, run against the working tree and exported into the docs | `notebooks/`, by default |
 | [pre-commit](https://pre-commit.com/) | uv-lock, ruff, pyright, [desphinx](https://github.com/jmarshrossney/desphinx) on commit | `.pre-commit-config.yaml` |
 | GitHub Actions | CI, Pages deploy, PyPI publish | `.github/workflows/` |
 

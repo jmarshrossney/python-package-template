@@ -129,7 +129,7 @@ with_maths:
 # `--data with_marimo=true` with `--defaults`) to keep its notebook recipes.
 with_marimo:
   type: bool
-  help: Include marimo notebooks (any .py under notebooks/ defining a marimo App), checked in CI and exported into the docs?
+  help: Include marimo notebooks (any .py outside src/, tests/ and docs/ defining a marimo App), checked in CI and exported into the docs?
   default: "{{ kind == 'research' }}"
 
 

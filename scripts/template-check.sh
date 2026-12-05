@@ -93,10 +93,13 @@ fi
 
 [ "$fail" -eq 0 ] || exit 1
 
-# A helper module beside the notebooks, which marimo would reject as a
-# notebook: the recipes must find notebooks by content and leave it alone.
+# A notebook outside notebooks/, and a helper module beside it, which marimo
+# would reject as a notebook: the recipes must find notebooks by content,
+# anywhere, and leave the helper to ruff alone.
 if [ -d notebooks ]; then
-    printf '"""Shared by the notebooks."""\n\nANSWER = 42\n' > notebooks/helper.py
+    mkdir analysis
+    cp notebooks/example.py analysis/demo.py
+    printf '"""Shared by the notebooks."""\n\nANSWER = 42\n' > analysis/helper.py
 fi
 
 # check-canonical diffs the working tree, so it needs to be a repo. Not
@@ -105,6 +108,16 @@ git init -q .
 git add -A
 uv sync --group dev
 uv run just lint-check
+# Only notebooks are exempt from ruff rules, by their own `# ruff: noqa`: a
+# helper beside one must still fail on a bare expression.
+if [ -d analysis ]; then
+    printf 'x = 1\nx\n' > analysis/bad.py
+    if uv run ruff check --quiet analysis/bad.py >/dev/null; then
+        echo "error: ruff exempted a helper module beside a notebook" >&2
+        exit 1
+    fi
+    rm analysis/bad.py
+fi
 uv run just typecheck
 uv run just test-cov
 if [ "$variant" != "minimal" ]; then
@@ -112,6 +125,8 @@ if [ "$variant" != "minimal" ]; then
     uv run just check-notebooks
     # The docs workflow's two steps: export through the overlay, then build.
     uv run just docs-notebooks
+    test -f docs/notebooks/example.md
+    test -f docs/notebooks/analysis/demo.md
     uv run just docs
 fi
 uv build
