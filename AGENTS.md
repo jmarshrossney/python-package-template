@@ -84,7 +84,7 @@ What does go stale is short, and none of it is weekly:
 ```sh
 just bump              # updates the revs, re-pins uv, verifies the full and minimal variants
 git commit -am "Bump pinned tool versions"
-just release X.Y       # tags and pushes; nothing reaches users until this runs
+just release X.Y       # tags, pushes and creates the GitHub release; nothing reaches users until this runs
 ```
 
 To be done by the user only!
@@ -96,6 +96,9 @@ See [ADR 0002](docs/adr/0002-uv-build-range-follows-installed-uv.md).
 
 Copier resolves `gh:` shorthand to the latest PEP 440 git tag, not the default branch.
 Template changes are invisible to users until a new tag exists.
+
+`just release X.Y [NOTES.md]` also creates the GitHub release: GitHub lists the PRs merged since the previous tag, below the contents of `NOTES.md` if given.
+Put there what an existing project must do by hand after `copier update`, which a list of PR titles cannot say.
 
 The template version is unrelated to the generated project's starting version.
 Bump the minor when questions are added, renamed, or removed because `copier update` replays those questions and a rename is breaking.

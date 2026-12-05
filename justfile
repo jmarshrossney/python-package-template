@@ -32,6 +32,6 @@ version:
     echo "$tag"
     [ "$n" -eq 0 ] || echo "HEAD is $n commit(s) past $tag, unreleased"
 
-# Tag a release and push it.
-release version:
-    @scripts/release.sh {{ version }}
+# Tag a release, push it, and create its GitHub release, with NOTES.md above the generated notes if given.
+release version notes="":
+    @scripts/release.sh {{ version }} {{ notes }}
