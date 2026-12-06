@@ -2,7 +2,7 @@ set positional-arguments
 set script-interpreter := ["bash", "-euo", "pipefail"]
 
 # The quick check suite.
-_: lint typecheck test{% if with_marimo %} check-notebooks{% endif %}{% if with_docs %} docs{% endif %}
+_: lint typecheck test{% if with_docs %} docs{% endif %}
 {%- if with_marimo %}
 
 # `marimo check --fix` can strand an import, so it runs before `ruff check --fix`
@@ -36,12 +36,6 @@ check-canonical:
   [[ -n $nbs ]] || exit 0
   marimo check --fix $nbs
   git diff --exit-code -- $nbs
-
-[doc('Run notebooks{% if with_docs %} without a docs page{% endif %}, or all if none given')]
-[group('check')]
-[arg('paths', pattern='\S+\.py')]
-check-notebooks *paths:
-  uv run --quiet --script dev/notebooks.py check{% if with_docs %} --docs{% endif %} "$@"
 {%- else %}
 
 [doc('Format and lint, fixing what can be fixed')]
@@ -83,6 +77,12 @@ doctest:
 [arg('path', pattern='\S+\.py')]
 edit path:
   uv run --quiet --script dev/notebooks.py edit "$1"
+
+# Run a notebook as a script
+[group('notebooks')]
+[arg('path', pattern='\S+\.py')]
+run-notebook path:
+  uv run --quiet --script dev/notebooks.py script "$1"
 
 # Create a notebook
 [group('notebooks')]

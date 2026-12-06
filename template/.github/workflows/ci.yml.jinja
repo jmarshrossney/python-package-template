@@ -76,11 +76,6 @@ jobs:
           python-version: {% raw %}${{ matrix.python-version }}{% endraw %}
       - run: uv sync --group dev --locked
       - run: uv run just test-cov
-{%- if with_marimo %}
-      # Linting does not run notebooks.{% if with_docs %} Those with a docs page are left to
-      # the docs workflow, whose export fails if a cell raises.{% endif %}
-      - run: uv run just check-notebooks
-{%- endif %}
 
   smoke:
     # Install the built wheel rather than the source tree, so a file missing

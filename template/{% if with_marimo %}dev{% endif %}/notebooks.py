@@ -34,11 +34,12 @@ APP_LINE = re.compile(r"^app = marimo\.App\(", re.MULTILINE)
 METADATA = re.compile(
     r"(?m)^# /// script$\s(?P<content>(^#(| .*)$\s)+)^# ///$",
 )
-# 0.11.0 is the first to exit non-zero when a cell raises, which makes the
-# export the execution gate for notebooks with a page. Naming the pre-release
-# lets uv pick it; it is exempt from the project's `exclude-newer` cutoff, so a
-# new release is usable the day it lands.
-EXPORTER = Requirement("marimo-md-export>=0.11.0rc1")
+# 0.11.0rc2 is the first to fail the export when a cell raises, unless the cell
+# is marked `# @raises`, which makes the docs build the execution gate for
+# notebooks with a page. Naming the pre-release lets uv pick it; it is exempt
+# from the project's `exclude-newer` cutoff, so a new release is usable the day
+# it lands.
+EXPORTER = Requirement("marimo-md-export>=0.11.0rc2")
 
 # Indented, so that this file does not itself contain an `app = marimo.App(`
 # line and so is never taken for a notebook.
@@ -209,19 +210,14 @@ def run(
         )
 
 
-def check(paths: list[str], docs: bool) -> None:
-    """Run each notebook as a script, stopping at the first that fails.
+def script(path: str) -> None:
+    """Run a notebook as a script, against the working tree.
 
-    With `docs`, a notebook that declares its page is skipped, given or not:
-    `export` runs it, and fails if a cell raises unless the notebook sets
-    `allow-errors`, which is how a notebook shows error output on purpose.
+    There is no way to run them all: a notebook with a page is run by `export`,
+    and one without is run by hand, as it may be expensive.
     """
-    for p in notebooks(paths):
-        if docs and declared_page(p) is not None:
-            print(f"skipping {p}: docs-notebooks runs it", file=sys.stderr)
-            continue
-        if status := run(p, ["python", p], stdin=subprocess.DEVNULL):
-            sys.exit(status)
+    (p,) = notebooks([path])
+    sys.exit(run(p, ["python", p]))
 
 
 def edit(path: str) -> None:
@@ -321,8 +317,8 @@ def export(paths: list[str]) -> None:
     before any is exported, not only the given notebooks', so that two cannot
     claim one file. A tracked file is never overwritten: it is hand-written.
     The page is passed to marimo-md-export explicitly, which then ignores the
-    notebook's `output`. A cell that raises fails the export, unless the
-    notebook sets `allow-errors` under `[tool.marimo-md-export]`.
+    notebook's `output`. A cell that raises fails the export, unless it is
+    marked `# @raises`, and so does a marked cell that does not raise.
     """
     selected = notebooks(paths)
     targets = {p: declared_page(p) for p in all_notebooks()}
@@ -392,12 +388,9 @@ def main() -> None:
     p = sub.add_parser("paths", help="print the given notebooks, or all if none")
     p.add_argument("paths", nargs="*")
     p = sub.add_parser(
-        "check", help="run notebooks against the working tree, all if none"
+        "script", help="run a notebook as a script against the working tree"
     )
-    p.add_argument("paths", nargs="*")
-    p.add_argument(
-        "--docs", action="store_true", help="skip notebooks that declare a page"
-    )
+    p.add_argument("path")
     p = sub.add_parser(
         "edit", help="open a notebook in marimo against the working tree"
     )
@@ -423,8 +416,8 @@ def main() -> None:
         case "paths":
             for path in notebooks(args.paths):
                 print(path)
-        case "check":
-            check(args.paths, args.docs)
+        case "script":
+            script(args.path)
         case "edit":
             edit(args.path)
         case "run":

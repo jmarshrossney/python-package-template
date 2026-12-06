@@ -58,7 +58,7 @@ With `with_license=false` no `LICENSE` is written and the `license` field is set
 | `release` | `pypi` | Software only. `pypi`: `just release` and a PyPI publishing workflow. `github`: `just release` only; users install a tag. `none`: no release process; docs deploy from `main` |
 | `with_docs` | `true` | A Zensical site with an API reference, deployed to GitHub Pages. Answer no when another tool, such as a Quarto site, owns Pages |
 | `with_maths` | `true` for research | KaTeX in the docs |
-| `with_marimo` | `true` for research | marimo notebooks anywhere outside `src/`, `tests/` and `docs/` (`notebooks/` by default), found by their `app = marimo.App(`, linted, run in CI, and exported into the docs. Non-marimo notebooks are out of scope: answer no and set them up by hand |
+| `with_marimo` | `true` for research | marimo notebooks anywhere outside `src/`, `tests/` and `docs/` (`notebooks/` by default), found by their `app = marimo.App(`, linted, and, with docs, run and exported into them by the docs build. Non-marimo notebooks are out of scope: answer no and set them up by hand |
 
 Answer non-interactively by passing any of them with `--data`:
 

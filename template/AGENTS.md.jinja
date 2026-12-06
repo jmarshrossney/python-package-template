@@ -23,18 +23,19 @@ Releases are made by the maintainer only.
 A marimo notebook is any `.py` file outside `src/`, `tests/` and `docs/` that defines `app = marimo.App(`; the recipes find them by that line, so notebooks can live in any directory, with helper modules and data beside them.
 `notebooks/` is only the default.
 Each notebook's inline script metadata is its only dependency list, and names this package as a reader would install it.
-Run notebooks through the recipes (`just check-notebooks`, `just edit <path>`), which install this package from the working tree, with any extras the metadata asks of it, in place of the copy the metadata names.
+Run notebooks through the recipes (`just run-notebook <path>`, `just edit <path>`), which install this package from the working tree, with any extras the metadata asks of it, in place of the copy the metadata names.
 The environment holds nothing else, so a dependency missing from the metadata fails there too.
 `python <notebook>` ignores the metadata, and `uv run <notebook>` ignores the working tree.
 {%- if with_docs %}
 Each notebook declares its docs page in its script metadata, as `output` under `[tool.marimo-md-export]`: a path under `docs/`, from the project root, which `just docs-notebooks` writes to and refuses to run without.
-`just check-notebooks` skips a notebook with a page: `just docs-notebooks` runs it, and fails if a cell raises, unless the table sets `allow-errors = true` to show error output on purpose.
+That export is what runs it, in CI's docs workflow: it fails if a cell raises, unless the cell is marked `# @raises`, or `# @raises ExceptionType`, and a marked cell must raise.
 Edit the notebook, not the Markdown.
 It refuses to overwrite a tracked file, and warns about an export that is not gitignored; `.gitignore` covers `docs/notebooks/` only.
 {%- endif %}
 Every notebook starts, below its metadata, with `# ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100`, which stops ruff and marimo undoing each other's fixes; `pyproject.toml` explains each code.
 `just new-notebook <path>` writes both.
 Helper modules get no such exemption.
+Nothing runs {% if with_docs %}the notebooks without a page{% else %}every notebook{% endif %}, as they may be expensive: run one with `just run-notebook <path>` when it matters.
 The recipes' logic is in `dev/notebooks.py`, which the template maintains: `copier update` conflicts with edits to it.
 {%- endif %}
 
