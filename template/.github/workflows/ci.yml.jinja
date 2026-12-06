@@ -77,7 +77,8 @@ jobs:
       - run: uv sync --group dev --locked
       - run: uv run just test-cov
 {%- if with_marimo %}
-      # Neither linting nor the docs export fails on a notebook that raises.
+      # Linting does not run notebooks.{% if with_docs %} Those with a docs page are left to
+      # the docs workflow, whose export fails if a cell raises.{% endif %}
       - run: uv run just check-notebooks
 {%- endif %}
 

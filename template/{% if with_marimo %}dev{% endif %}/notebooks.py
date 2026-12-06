@@ -34,6 +34,11 @@ APP_LINE = re.compile(r"^app = marimo\.App\(", re.MULTILINE)
 METADATA = re.compile(
     r"(?m)^# /// script$\s(?P<content>(^#(| .*)$\s)+)^# ///$",
 )
+# 0.11.0 is the first to exit non-zero when a cell raises, which makes the
+# export the execution gate for notebooks with a page. Naming the pre-release
+# lets uv pick it; it is exempt from the project's `exclude-newer` cutoff, so a
+# new release is usable the day it lands.
+EXPORTER = Requirement("marimo-md-export>=0.11.0rc1")
 
 # Indented, so that this file does not itself contain an `app = marimo.App(`
 # line and so is never taken for a notebook.
@@ -156,6 +161,7 @@ def run(
     command: list[str],
     extra: list[str] | None = None,
     stdin: int | None = None,
+    uncapped: list[str] | None = None,
 ) -> int:
     """Run `command` in the environment a notebook's script metadata declares.
 
@@ -164,10 +170,13 @@ def run(
     metadata names a published copy, which may not exist yet or be unreachable.
     `--isolated` keeps the project's `.venv` out, so a dependency missing from
     the metadata fails here too. `[tool.uv.sources]` in the metadata is not
-    carried over. `extra` packages are added with `--with`.
+    carried over. `extra` packages are added with `--with`, except this one,
+    which the working tree already provides. `uncapped` packages are exempt
+    from the `exclude-newer` cutoff.
     """
     meta = metadata(notebook)
     own = canonicalize_name(project()["name"])
+    extra = [e for e in extra or [] if canonicalize_name(Requirement(e).name) != own]
     extras: set[str] = set()
     requirements = []
     for dep in meta.get("dependencies", []):
@@ -192,20 +201,25 @@ def run(
                 str(reqs),
                 "--with-editable",
                 editable,
-                *(f"--with={e}" for e in extra or []),
+                *(f"--with={e}" for e in extra),
+                *(f"--exclude-newer-package={u}=false" for u in uncapped or []),
                 *command,
             ],
             stdin=stdin,
         )
 
 
-def check(paths: list[str]) -> None:
+def check(paths: list[str], docs: bool) -> None:
     """Run each notebook as a script, stopping at the first that fails.
 
-    The only execution gate: `marimo-md-export` prints an error but exits 0
-    when a cell raises.
+    With `docs`, a notebook that declares its page is skipped, given or not:
+    `export` runs it, and fails if a cell raises unless the notebook sets
+    `allow-errors`, which is how a notebook shows error output on purpose.
     """
     for p in notebooks(paths):
+        if docs and declared_page(p) is not None:
+            print(f"skipping {p}: docs-notebooks runs it", file=sys.stderr)
+            continue
         if status := run(p, ["python", p], stdin=subprocess.DEVNULL):
             sys.exit(status)
 
@@ -307,7 +321,8 @@ def export(paths: list[str]) -> None:
     before any is exported, not only the given notebooks', so that two cannot
     claim one file. A tracked file is never overwritten: it is hand-written.
     The page is passed to marimo-md-export explicitly, which then ignores the
-    notebook's `output`, so any version will do.
+    notebook's `output`. A cell that raises fails the export, unless the
+    notebook sets `allow-errors` under `[tool.marimo-md-export]`.
     """
     selected = notebooks(paths)
     targets = {p: declared_page(p) for p in all_notebooks()}
@@ -330,7 +345,8 @@ def export(paths: list[str]) -> None:
         out = declared[p]
         Path(out).parent.mkdir(parents=True, exist_ok=True)
         command = ["marimo-md-export", p, out]
-        if status := run(p, command, ["marimo-md-export"], subprocess.DEVNULL):
+        extra, uncapped = [str(EXPORTER)], [EXPORTER.name]
+        if status := run(p, command, extra, subprocess.DEVNULL, uncapped):
             sys.exit(status)
         if subprocess.run(["git", "check-ignore", "-q", "--", out]).returncode:
             print(f"warning: {out} is not gitignored", file=sys.stderr)
@@ -379,6 +395,9 @@ def main() -> None:
         "check", help="run notebooks against the working tree, all if none"
     )
     p.add_argument("paths", nargs="*")
+    p.add_argument(
+        "--docs", action="store_true", help="skip notebooks that declare a page"
+    )
     p = sub.add_parser(
         "edit", help="open a notebook in marimo against the working tree"
     )
@@ -405,7 +424,7 @@ def main() -> None:
             for path in notebooks(args.paths):
                 print(path)
         case "check":
-            check(args.paths)
+            check(args.paths, args.docs)
         case "edit":
             edit(args.path)
         case "run":

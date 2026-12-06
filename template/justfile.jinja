@@ -37,11 +37,11 @@ check-canonical:
   marimo check --fix $nbs
   git diff --exit-code -- $nbs
 
-[doc('Run notebooks, or all if none given')]
+[doc('Run notebooks{% if with_docs %} without a docs page{% endif %}, or all if none given')]
 [group('check')]
 [arg('paths', pattern='\S+\.py')]
 check-notebooks *paths:
-  uv run --quiet --script dev/notebooks.py check "$@"
+  uv run --quiet --script dev/notebooks.py check{% if with_docs %} --docs{% endif %} "$@"
 {%- else %}
 
 [doc('Format and lint, fixing what can be fixed')]

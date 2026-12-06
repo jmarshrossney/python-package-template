@@ -28,6 +28,7 @@ The environment holds nothing else, so a dependency missing from the metadata fa
 `python <notebook>` ignores the metadata, and `uv run <notebook>` ignores the working tree.
 {%- if with_docs %}
 Each notebook declares its docs page in its script metadata, as `output` under `[tool.marimo-md-export]`: a path under `docs/`, from the project root, which `just docs-notebooks` writes to and refuses to run without.
+`just check-notebooks` skips a notebook with a page: `just docs-notebooks` runs it, and fails if a cell raises, unless the table sets `allow-errors = true` to show error output on purpose.
 Edit the notebook, not the Markdown.
 It refuses to overwrite a tracked file, and warns about an export that is not gitignored; `.gitignore` covers `docs/notebooks/` only.
 {%- endif %}

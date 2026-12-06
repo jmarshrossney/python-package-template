@@ -43,6 +43,7 @@ Notebook pages are **generated**: `just docs-notebooks` exports each notebook to
 The page is `output` under `[tool.marimo-md-export]`, a path from the project root such as `docs/guides/quickstart.md`; `just new-notebook <path>` sets it to `docs/<path>.md`.
 `.gitignore` covers `docs/notebooks/`; add any other export path to it.
 `just docs` and `just docs-serve` do not re-export, so after editing a notebook run, for example, `just docs-notebooks notebooks/example.py`.
+That is also what runs it: `just check-notebooks` skips notebooks with a page, and the export fails if a cell raises, unless the table sets `allow-errors = true`.
 Edit the notebook, not the Markdown.
 {%- endif %}
 

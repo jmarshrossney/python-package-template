@@ -196,6 +196,41 @@ if [ "$variant" != "minimal" ]; then
         || { echo "error: docs-notebooks did not name the missing key: $out" >&2; exit 1; }
     mv analysis/demo.py.orig analysis/demo.py
     rm analysis/demo.py.bak
+    # A notebook that raises: with a page, check-notebooks leaves it to the
+    # export, which fails; without one, check-notebooks fails.
+    cat > analysis/boom.py <<'NB'
+# /// script
+# dependencies = ["marimo"]
+#
+# [tool.marimo-md-export]
+# output = "docs/analysis/boom.md"
+# ///
+import marimo
+
+app = marimo.App()
+
+
+@app.cell
+def _():
+    raise RuntimeError("boom")
+
+
+if __name__ == "__main__":
+    app.run()
+NB
+    uv run just check-notebooks
+    if out=$(uv run just docs-notebooks analysis/boom.py 2>&1); then
+        echo "error: docs-notebooks exported a notebook that raises" >&2
+        exit 1
+    fi
+    grep -q 'boom' <<< "$out" \
+        || { echo "error: docs-notebooks failed, but not on the raising cell: $out" >&2; exit 1; }
+    sed -i.bak '/^# \[tool\.marimo-md-export\]$/d;/^# output = /d' analysis/boom.py
+    if uv run just check-notebooks analysis/boom.py >/dev/null 2>&1; then
+        echo "error: check-notebooks passed a notebook that raises" >&2
+        exit 1
+    fi
+    rm -f analysis/boom.py analysis/boom.py.bak docs/analysis/boom.md
     uv run just docs
 fi
 # The default recipe, as a user runs it: the steps above call each recipe on
