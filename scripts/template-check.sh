@@ -116,7 +116,7 @@ if [ -d notebooks ]; then
 fi
 git add -A
 # Every notebook recipe takes its list from here, and an empty list passes
-# lint and check-notebooks vacuously.
+# lint vacuously.
 if [ -d notebooks ]; then
     found=$(uv run --quiet --script dev/notebooks.py paths)
     [ "$found" = "$(printf 'analysis/demo.py\nanalysis/other.py\nnotebooks/example.py')" ] \
@@ -177,7 +177,7 @@ if grep -q '^check-release-deps:' justfile; then
 fi
 if [ "$variant" != "minimal" ]; then
     uv run just check-canonical
-    uv run just check-notebooks
+    uv run just run-notebook analysis/demo.py
     # The docs workflow's two steps: export through the overlay, then build.
     uv run just docs-notebooks
     test -f docs/notebooks/example.md
@@ -196,6 +196,46 @@ if [ "$variant" != "minimal" ]; then
         || { echo "error: docs-notebooks did not name the missing key: $out" >&2; exit 1; }
     mv analysis/demo.py.orig analysis/demo.py
     rm analysis/demo.py.bak
+    # A notebook that raises: with a page, the export fails on the cell unless
+    # it is marked `# @raises`; without one, run-notebook fails.
+    cat > analysis/boom.py <<'NB'
+# /// script
+# dependencies = ["marimo"]
+#
+# [tool.marimo-md-export]
+# output = "docs/analysis/boom.md"
+# ///
+import marimo
+
+app = marimo.App()
+
+
+@app.cell
+def _():
+    raise RuntimeError("boom")
+
+
+if __name__ == "__main__":
+    app.run()
+NB
+    if out=$(uv run just docs-notebooks analysis/boom.py 2>&1); then
+        echo "error: docs-notebooks exported a notebook that raises" >&2
+        exit 1
+    fi
+    grep -q 'boom' <<< "$out" \
+        || { echo "error: docs-notebooks failed, but not on the raising cell: $out" >&2; exit 1; }
+    awk '/^    raise /{print "    # @raises RuntimeError"}1' analysis/boom.py > analysis/boom.py.bak
+    mv analysis/boom.py.bak analysis/boom.py
+    uv run just docs-notebooks analysis/boom.py
+    sed -i.bak '/^# \[tool\.marimo-md-export\]$/d;/^# output = /d' analysis/boom.py
+    if out=$(uv run just run-notebook analysis/boom.py 2>&1); then
+        echo "error: run-notebook passed a notebook that raises" >&2
+        exit 1
+    fi
+    grep -q 'boom' <<< "$out" \
+        || { echo "error: run-notebook failed, but not on the raising cell: $out" >&2; exit 1; }
+    rm -f analysis/boom.py analysis/boom.py.bak docs/analysis/boom.md
+    rm -rf docs/analysis/boom_assets
     uv run just docs
 fi
 # The default recipe, as a user runs it: the steps above call each recipe on
