@@ -161,7 +161,45 @@ if [ -d notebooks ]; then
         exit 1
     fi
     mv pyproject.toml.orig pyproject.toml
-    rm probe.py
+
+    # Sources other than this package's are carried over: a git repository at a
+    # tag, a subdirectory of it, a path relative to the notebook, editable or
+    # not. An index source cannot be, and must fail rather than resolve from
+    # PyPI.
+    src=$(mktemp -d)
+    build=$(sed -n '/^\[build-system\]/,/^$/p' pyproject.toml)
+    for p in repo:gitpkg repo/subpkg:sub pathpkg:pathpkg editpkg:editpkg; do
+        d=$src/${p%:*} n=${p#*:}
+        mkdir -p "$d/src/$n"
+        printf '[project]\nname = "%s"\nversion = "0.1"\n\n%s\n' "$n" "$build" > "$d/pyproject.toml"
+        touch "$d/src/$n/__init__.py"
+    done
+    git -C "$src/repo" init -q
+    git -C "$src/repo" add .
+    git -C "$src/repo" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm init
+    git -C "$src/repo" -c tag.gpgsign=false tag v0.1
+    mkdir -p sourced
+    cat > sourced/probe.py <<EOF
+# /// script
+# dependencies = ["gitpkg; python_version >= '3'", "sub", "pathpkg", "editpkg", "tomli-w"]
+#
+# [tool.uv.sources]
+# gitpkg = { git = "file://$src/repo", tag = "v0.1" }
+# sub = { git = "file://$src/repo", tag = "v0.1", subdirectory = "subpkg" }
+# pathpkg = { path = "$(realpath --relative-to=sourced "$src/pathpkg")" }
+# editpkg = { path = "$src/editpkg", editable = true }
+# ///
+EOF
+    nbrun=(uv run --quiet --script dev/notebooks.py run sourced/probe.py --)
+    "${nbrun[@]}" python -c "import gitpkg, sub, pathpkg, editpkg, tomli_w, $pkg"
+    sed -i 's|^# pathpkg = .*|# tomli-w = { index = "pytorch" }|; s|"pathpkg", ||' sourced/probe.py
+    if out=$("${nbrun[@]}" python -c "" 2>&1); then
+        echo "error: an index source was dropped rather than refused" >&2
+        exit 1
+    fi
+    grep -q 'tomli-w = .*cannot be carried over' <<< "$out" \
+        || { echo "error: the refused source was not named: $out" >&2; exit 1; }
+    rm -r probe.py sourced "$src"
 fi
 
 if grep -q '^check-release-deps:' justfile; then

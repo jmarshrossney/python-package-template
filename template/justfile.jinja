@@ -96,10 +96,12 @@ new-notebook path:
 {%- endif %}
 {%- if with_docs %}
 
-# Build the docs{% if with_marimo %}, without re-exporting notebooks{% endif %}
+# `--clean`: zensical's cache does not see a change to a file included with
+# `pymdownx.snippets`, so a regenerated snippet would be ignored.
+[doc('Build the docs{% if with_marimo %}, without re-exporting notebooks{% endif %}')]
 [group('docs')]
 docs:
-  zensical build
+  zensical build --clean
 {%- if with_marimo %}
 
 # Export notebooks into the docs, or all if none given
@@ -109,7 +111,8 @@ docs-notebooks *paths:
   uv run --quiet --script dev/notebooks.py export "$@"
 {%- endif %}
 
-# Serve the docs{% if with_marimo %}, without re-exporting notebooks{% endif %}
+# `zensical serve` has no `--clean`, so it can miss a regenerated snippet.
+[doc('Serve the docs{% if with_marimo %}, without re-exporting notebooks{% endif %}')]
 [group('docs')]
 docs-serve:
   zensical serve

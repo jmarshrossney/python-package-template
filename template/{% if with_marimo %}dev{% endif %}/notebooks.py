@@ -18,7 +18,6 @@ import argparse
 import re
 import subprocess
 import sys
-import tempfile
 import textwrap
 import tomllib
 from collections import Counter
@@ -157,6 +156,45 @@ def metadata(notebook: str) -> dict[str, Any]:
         fail(f"{notebook}: invalid inline script metadata: {e}")
 
 
+def with_extras(target: str, extras: set[str]) -> str:
+    """Return `target` followed by `[extras]`, or alone if there are none."""
+    return f"{target}[{','.join(sorted(extras))}]" if extras else target
+
+
+def sourced(notebook: str, req: Requirement, source: Any) -> str:
+    """Return a `uv run` option installing `req` from its `[tool.uv.sources]` entry.
+
+    A git, url or path source becomes a direct-URL requirement, keeping the
+    extras and marker of `req`; an editable path becomes `--with-editable`.
+    A relative path is resolved against the notebook's directory, as uv does.
+    Any other source, such as an index, cannot be written as a requirement.
+    """
+    keys = set(source) if isinstance(source, dict) else set()
+    refs = keys & {"rev", "tag", "branch"}
+    if keys >= {"git"} and keys <= {"git", "subdirectory"} | refs and len(refs) < 2:
+        url = "git+" + source["git"].removeprefix("git+")
+        if refs:
+            url += "@" + source[refs.pop()]
+    elif keys >= {"url"} and keys <= {"url", "subdirectory"}:
+        url = source["url"]
+    elif keys >= {"path"} and keys <= {"path", "editable"}:
+        path = (Path(notebook).parent / source["path"]).resolve()
+        if source.get("editable"):
+            if req.marker:
+                fail(f"{notebook}: editable source for {req.name} has a marker")
+            return f"--with-editable={with_extras(str(path), req.extras)}"
+        url = path.as_uri()
+    else:
+        fail(
+            f"{notebook}: [tool.uv.sources] {req.name} = {source!r} is not a "
+            "single git, url or path source, so cannot be carried over"
+        )
+    if "subdirectory" in source:
+        url += f"#subdirectory={source['subdirectory']}"
+    marker = f" ; {req.marker}" if req.marker else ""
+    return f"--with={with_extras(req.name, req.extras)} @ {url}{marker}"
+
+
 def run(
     notebook: str,
     command: list[str],
@@ -170,44 +208,49 @@ def run(
     the working tree instead, with whatever extras the metadata asks of it: the
     metadata names a published copy, which may not exist yet or be unreachable.
     `--isolated` keeps the project's `.venv` out, so a dependency missing from
-    the metadata fails here too. `[tool.uv.sources]` in the metadata is not
-    carried over. `extra` packages are added with `--with`, except this one,
-    which the working tree already provides. `uncapped` packages are exempt
-    from the `exclude-newer` cutoff.
+    the metadata fails here too. The metadata's other `[tool.uv.sources]` are
+    carried over by `sourced`. `extra` packages are added with `--with`, except
+    this one, which the working tree already provides. `uncapped` packages are
+    exempt from the `exclude-newer` cutoff.
     """
     meta = metadata(notebook)
     own = canonicalize_name(project()["name"])
-    extra = [e for e in extra or [] if canonicalize_name(Requirement(e).name) != own]
+    sources = {
+        canonicalize_name(name): source
+        for name, source in meta.get("tool", {})
+        .get("uv", {})
+        .get("sources", {})
+        .items()
+    }
     extras: set[str] = set()
-    requirements = []
+    options = []
     for dep in meta.get("dependencies", []):
         req = Requirement(dep)
-        if canonicalize_name(req.name) == own:
+        name = canonicalize_name(req.name)
+        if name == own:
             extras |= req.extras
+        elif name in sources:
+            options.append(sourced(notebook, req, sources[name]))
         else:
-            requirements.append(dep)
-    editable = f".[{','.join(sorted(extras))}]" if extras else "."
+            options.append(f"--with={dep}")
+    for e in extra or []:
+        if canonicalize_name(Requirement(e).name) != own:
+            options.append(f"--with={e}")
 
-    with tempfile.TemporaryDirectory() as tmp:
-        reqs = Path(tmp, "requirements.txt")
-        reqs.write_text("".join(f"{r}\n" for r in requirements), encoding="utf-8")
-        return call(
-            [
-                "uv",
-                "run",
-                "--quiet",
-                "--isolated",
-                "--no-project",
-                "--with-requirements",
-                str(reqs),
-                "--with-editable",
-                editable,
-                *(f"--with={e}" for e in extra),
-                *(f"--exclude-newer-package={u}=false" for u in uncapped or []),
-                *command,
-            ],
-            stdin=stdin,
-        )
+    return call(
+        [
+            "uv",
+            "run",
+            "--quiet",
+            "--isolated",
+            "--no-project",
+            f"--with-editable={with_extras('.', extras)}",
+            *options,
+            *(f"--exclude-newer-package={u}=false" for u in uncapped or []),
+            *command,
+        ],
+        stdin=stdin,
+    )
 
 
 def script(path: str) -> None:
