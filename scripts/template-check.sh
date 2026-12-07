@@ -69,19 +69,23 @@ cd "$dst"
 
 # The same three assertions CI makes. See the workflow for why each exclusion
 # is there; the marimo-md-export and desphinx URLs, repository and docs site,
-# are real third-party links.
+# are real third-party links, and the banner atop each template-maintained file
+# names the template on purpose.
+banner='Maintained by jmarshrossney/python-package-template'
 fail=0
 if grep -rnP '(?<!\$)\{\{|\{%' . --exclude-dir=.git --exclude=uv.lock; then
     echo "error: unrendered Jinja delimiters in generated project" >&2
     fail=1
 fi
 if grep -rn 'python_package_template\|python-package-template' . \
-    --exclude-dir=.git --exclude=uv.lock --exclude=.copier-answers.yml; then
+    --exclude-dir=.git --exclude=uv.lock --exclude=.copier-answers.yml \
+    | grep -Fv "$banner"; then
     echo "error: template name leaked into generated project" >&2
     fail=1
 fi
 if grep -rn 'jmarshrossney' . --exclude-dir=.git --exclude=uv.lock \
-    | grep -Ev 'jmarshrossney(/|\.github\.io/)(marimo-md-export|desphinx)'; then
+    | grep -Ev 'jmarshrossney(/|\.github\.io/)(marimo-md-export|desphinx)' \
+    | grep -Fv "$banner"; then
     echo "error: template owner leaked into generated project" >&2
     fail=1
 fi
