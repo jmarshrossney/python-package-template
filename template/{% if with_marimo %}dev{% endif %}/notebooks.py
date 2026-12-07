@@ -35,10 +35,11 @@ METADATA = re.compile(
 )
 # 0.11.0rc2 is the first to fail the export when a cell raises, unless the cell
 # is marked `# @raises`, which makes the docs build the execution gate for
-# notebooks with a page. Naming the pre-release lets uv pick it; it is exempt
-# from the project's `exclude-newer` cutoff, so a new release is usable the day
-# it lands.
-EXPORTER = Requirement("marimo-md-export>=0.11.0rc2")
+# notebooks with a page. 0.11.0rc3 is the first to read export options such as
+# `overflow` from `[tool.marimo-md-export]`, so each notebook sets its own.
+# Naming the pre-release lets uv pick it; it is exempt from the project's
+# `exclude-newer` cutoff, so a new release is usable the day it lands.
+EXPORTER = Requirement("marimo-md-export>=0.11.0rc3")
 
 # Indented, so that this file does not itself contain an `app = marimo.App(`
 # line and so is never taken for a notebook.

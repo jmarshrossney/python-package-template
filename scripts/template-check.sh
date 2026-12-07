@@ -242,6 +242,20 @@ if [ "$variant" != "minimal" ]; then
         || { echo "error: docs-notebooks did not name the missing key: $out" >&2; exit 1; }
     mv analysis/demo.py.orig analysis/demo.py
     rm analysis/demo.py.bak
+
+    # Export options come from the notebook's script block, which needs an
+    # exporter that reads them and refuses a key it does not know.
+    cp notebooks/example.py notebooks/example.py.orig
+    sed -i '/^# output = /a # overlow = "scroll"' notebooks/example.py
+    if out=$(uv run just docs-notebooks notebooks/example.py 2>&1); then
+        echo "error: the exporter accepted an unknown script-block key" >&2
+        exit 1
+    fi
+    grep -q 'overlow' <<< "$out" \
+        || { echo "error: the export failed, but not on the unknown key: $out" >&2; exit 1; }
+    sed -i 's/^# overlow = /# overflow = /' notebooks/example.py
+    uv run just docs-notebooks notebooks/example.py
+    mv notebooks/example.py.orig notebooks/example.py
     # A notebook that raises: with a page, the export fails on the cell unless
     # it is marked `# @raises`; without one, run-notebook fails.
     cat > analysis/boom.py <<'NB'
