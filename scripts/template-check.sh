@@ -25,8 +25,11 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # anything runs git in it: otherwise `check-canonical` and `dev/notebooks.py`
 # would see this repository instead.
 dst="$root/rendered/$variant"
+# Packages the notebook-sources check depends on, beside the render rather than
+# in it, so its own repository sees none of them. Kept if that check fails.
+src="$dst.sources"
 mkdir -p "$root/rendered"
-rm -rf "$dst"
+rm -rf "$dst" "$src"
 
 # Named profiles, not the full product of the questions.
 all_on=(--data with_license=true --data with_docs=true
@@ -166,7 +169,6 @@ if [ -d notebooks ]; then
     # tag, a subdirectory of it, a path relative to the notebook, editable or
     # not. An index source cannot be, and must fail rather than resolve from
     # PyPI.
-    src=$(mktemp -d)
     build=$(sed -n '/^\[build-system\]/,/^$/p' pyproject.toml)
     for p in repo:gitpkg repo/subpkg:sub pathpkg:pathpkg editpkg:editpkg; do
         d=$src/${p%:*} n=${p#*:}
@@ -199,7 +201,9 @@ EOF
     fi
     grep -q 'tomli-w = .*cannot be carried over' <<< "$out" \
         || { echo "error: the refused source was not named: $out" >&2; exit 1; }
-    rm -r probe.py sourced "$src"
+    # -f: git objects are read-only, and rm asks before removing those when
+    # stdin is a terminal.
+    rm -rf probe.py sourced "$src"
 fi
 
 if grep -q '^check-release-deps:' template.just; then
