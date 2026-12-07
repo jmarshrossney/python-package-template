@@ -33,7 +33,7 @@ cd "$dst"
 # copier.yml). Edit every one, delete the last, and the update below must leave
 # each exactly as the project has it.
 # notebooks/example/notebook.py is the v0.4.x example, for OLD_TAG=v0.4.*.
-starters=(README.md AGENTS.md CONTRIBUTING.md .gitignore zensical.toml
+starters=(README.md AGENTS.md CONTRIBUTING.md .gitignore zensical.toml justfile
     docs/index.md docs/api.md src/demo_pkg/__init__.py tests/test_init.py
     notebooks/example.py notebooks/example/notebook.py)
 present=()

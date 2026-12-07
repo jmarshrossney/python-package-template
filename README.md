@@ -46,7 +46,7 @@ With `with_license=false` no `LICENSE` is written and the `license` field is set
 |---|---|---|
 | `project_name` | — | Distribution name, e.g. `my-package` |
 | `package_name` | derived from `project_name` | Import name; must be a valid identifier |
-| `repo_name` | `project_name` | GitHub repository name, for the repository and Pages URLs and `<repo_name>.just` |
+| `repo_name` | `project_name` | GitHub repository name, for the repository and Pages URLs |
 | `project_description` | — | One line |
 | `github_owner` | — | User or organisation |
 | `author_name` | — | |
@@ -92,17 +92,18 @@ Run it interactively when the template has added questions, so you are asked the
 Copier gives a default no way to tell an update from a fresh copy, so `--defaults` answers a new question as for a new project.
 For a project made before `with_docs`, `with_maths` and `with_marimo` existed, that means a software project loses its notebook recipes, notebook CI and KaTeX unless you pass `--data with_marimo=true --data with_maths=true`.
 
-Starter files are written by `copier copy` and never touched by `copier update`, so each project can rewrite or delete them: `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `.gitignore`, `zensical.toml`, `docs/index.md`, `docs/api.md`, the package's `__init__.py` and its test, and the example notebook.
-Changes to a starter reach new projects only; see [ADR 0004](docs/adr/0004-starter-files-are-written-once.md) and [ADR 0005](docs/adr/0005-config-that-projects-rewrite-is-a-starter.md).
+Starter files are written by `copier copy` and never touched by `copier update`, so each project can rewrite or delete them: `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `.gitignore`, `zensical.toml`, `justfile`, `docs/index.md`, `docs/api.md`, the package's `__init__.py` and its test, and the example notebook.
+Changes to a starter reach new projects only; see [ADR 0004](docs/adr/0004-starter-files-are-written-once.md), [ADR 0005](docs/adr/0005-config-that-projects-rewrite-is-a-starter.md) and [ADR 0012](docs/adr/0012-the-justfile-is-a-starter.md).
 
-Project-specific `just` recipes go in `<repo_name>.just`, which the generated justfile imports and the template never writes, so updates cannot conflict with them.
+The generated `justfile` is a starter that imports `template.just`, where the recipes the template maintains live.
+A project adds its recipes to `justfile`, replaces a template recipe by defining one of the same name there, and adds a step before `docs` or `release` by redefining the `pre-docs` or `pre-release` hook.
 
 ## What's in the generated project
 
 | Tool | Role | Config |
 |---|---|---|
 | [uv](https://docs.astral.sh/uv/) | Packaging, environments, locking, publishing | `pyproject.toml`, `uv.lock` |
-| [just](https://just.systems/) | Task runner | `justfile` |
+| [just](https://just.systems/) | Task runner | `justfile`, `template.just` |
 | [ruff](https://docs.astral.sh/ruff/) | Format + lint | `[tool.ruff]` |
 | [pyright](https://github.com/microsoft/pyright) | Static type checking | `[tool.pyright]` |
 | [pytest](https://pytest.org/) | Tests, coverage | `[tool.pytest]` |

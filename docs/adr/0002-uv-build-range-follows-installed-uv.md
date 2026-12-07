@@ -29,7 +29,7 @@ A project cannot simply set the floor to its installed uv.
 2. **Generated projects get `just bump`.** It pins the hook to `uv self version`, writes the matching range, updates the ruff and pyright hooks, relocks, and builds with `uv build --force-pep517` to check that `uv_build` still resolves.
 3. **The template's own `just bump` still pins the hook to a release at least a week old**, then writes the same range, so a freshly rendered project resolves on day one.
 
-`scripts/uv_pins.py` and the recipe in `template/justfile.jinja` write the same shape and must agree.
+`scripts/uv_pins.py` and the recipe in `template/template.just.jinja` write the same shape and must agree.
 
 ## Reasons
 

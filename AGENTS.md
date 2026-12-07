@@ -11,8 +11,8 @@ The generated project lives under `template/`; there is no package to lint or te
 - Watch for accidental `{{` in suffixed files, especially LaTeX in Markdown.
 - For feature-dependent files, put the condition in the filename so an empty rendered name omits the file.
   Prefer this to `_exclude`.
-- Starter files, which each project rewrites or deletes (README, AGENTS.md, CONTRIBUTING.md, `.gitignore`, `zensical.toml`, the docs landing page, the placeholders), are written by `copy` and never by `update`: they are the operation-conditioned entries in `_exclude` in `copier.yml`.
-  Changes to them reach new projects only. See [ADR 0004](docs/adr/0004-starter-files-are-written-once.md) and [ADR 0005](docs/adr/0005-config-that-projects-rewrite-is-a-starter.md) before adding or removing one.
+- Starter files, which each project rewrites or deletes (README, AGENTS.md, CONTRIBUTING.md, `.gitignore`, `zensical.toml`, the justfile, the docs landing page, the placeholders), are written by `copy` and never by `update`: they are the operation-conditioned entries in `_exclude` in `copier.yml`.
+  Changes to them reach new projects only. See [ADR 0004](docs/adr/0004-starter-files-are-written-once.md), [ADR 0005](docs/adr/0005-config-that-projects-rewrite-is-a-starter.md) and [ADR 0012](docs/adr/0012-the-justfile-is-a-starter.md) before adding or removing one.
 
 ## Verification
 
@@ -89,7 +89,7 @@ just release X.Y       # tags, pushes and creates the GitHub release; nothing re
 
 To be done by the user only!
 
-The `uv_build` range is always the whole minor of the uv-pre-commit rev, `>=X.Y.0,<X.(Y+1).0`; `scripts/uv_pins.py` and the generated `just bump` in `template/justfile.jinja` must agree.
+The `uv_build` range is always the whole minor of the uv-pre-commit rev, `>=X.Y.0,<X.(Y+1).0`; `scripts/uv_pins.py` and the generated `just bump` in `template/template.just.jinja` must agree.
 See [ADR 0002](docs/adr/0002-uv-build-range-follows-installed-uv.md).
 
 ## Releasing

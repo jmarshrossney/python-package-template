@@ -9,7 +9,10 @@ Run every check with `uv run just`; `uv run just --list` shows the other recipes
 {%- if kind == 'software' %}
 [CONTRIBUTING.md](CONTRIBUTING.md) explains the setup and the recipes{% if release != 'none' %}, and how to release{% endif %}.
 {%- endif %}
-Project-specific recipes go in `{{ repo_name }}.just`, which the justfile imports and the template never writes.
+Project-specific recipes go in `justfile`, which the template never updates.
+The recipes the template maintains are in `template.just`, which the justfile imports: `copier update` conflicts with edits to it.
+A recipe in `justfile` with the name of one in `template.just` replaces it, and then no longer receives template changes.{% if with_docs or release != 'none' %}
+To add a step without replacing a recipe, redefine its hook in `justfile`:{% if with_docs %} `pre-docs` runs before `docs`{% endif %}{% if with_docs and release != 'none' %}, and{% endif %}{% if release != 'none' %} `pre-release` runs before `release` tags{% endif %}.{% endif %}
 Other tools add their own workflow file under `.github/workflows/` rather than jobs in `ci.yml`.
 A step the template's jobs need first, such as installing a system dependency, goes in a composite action at `.github/actions/setup/action.yml`, which every job{% if with_docs %}, the docs build included,{% endif %} runs after checkout if it exists.
 CI tests the Pythons named by the `Programming Language :: Python :: 3.x` classifiers in `pyproject.toml`: change them there, not in `ci.yml`.

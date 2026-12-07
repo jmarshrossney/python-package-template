@@ -107,7 +107,7 @@ if [ -d notebooks ]; then
     uv run just new-notebook analysis/demo.py
     # One moved to another docs page, which must survive `check-canonical`.
     uv run just new-notebook analysis/other.py
-    if grep -q '^docs-notebooks' justfile; then
+    if grep -q '^docs-notebooks' template.just; then
         sed -i.bak 's|^# output = "docs/analysis/other.md"$|# output = "docs/guides/other.md"|' analysis/other.py
         rm analysis/other.py.bak
         grep -q '^# output = "docs/guides/other.md"$' analysis/other.py \
@@ -202,7 +202,7 @@ EOF
     rm -r probe.py sourced "$src"
 fi
 
-if grep -q '^check-release-deps:' justfile; then
+if grep -q '^check-release-deps:' template.just; then
     cp pyproject.toml pyproject.toml.orig
     # Pre-release-looking text outside a version specifier, or under `!=`.
     sed -i.bak "s|^dependencies = \[\]\$|dependencies = [\"h5py>=3.0\", \"py3a1b>=1.0; python_version < '3.13'\", \"legacy!=2.0b1\", \"pkg @ git+https://example.com/pkg@v1.0rc1\"]|" pyproject.toml
@@ -283,12 +283,30 @@ fi
 # The default recipe, as a user runs it: the steps above call each recipe on
 # its own, so they cannot catch one recipe's arguments swallowing the next.
 uv run just
+
+# A project recipe placed before the import replaces the template's and leaves
+# the default alone, and a redefined hook runs before its recipe.
+cp justfile justfile.orig
+{ printf 'test:\n  @echo project test\n'
+  ! grep -q '^docs:' template.just || printf 'pre-docs:\n  @touch .pre-docs-ran\n'
+  cat justfile.orig; } > justfile
+[ "$(uv run just test)" = "project test" ] \
+    || { echo "error: a justfile recipe did not replace the template's" >&2; exit 1; }
+uv run just --dry-run 2>&1 | grep -q '^pyright$' \
+    || { echo "error: a justfile recipe displaced the default" >&2; exit 1; }
+if grep -q '^docs:' template.just; then
+    uv run just docs
+    test -f .pre-docs-ran || { echo "error: docs did not run pre-docs" >&2; exit 1; }
+    rm .pre-docs-ran
+fi
+mv justfile.orig justfile
+
 uv build
 # The generated CI's `smoke` job: the built wheel installs and runs on its own.
 uv run --isolated --no-project --with dist/*.whl python -c "import $pkg"
 # Pins are written to the script metadata only, tag or no tag, .git or not,
 # whatever the owner's case; a link in the notebook body is left alone.
-if grep -q '^pin-notebooks:' justfile; then
+if grep -q '^pin-notebooks:' template.just; then
     pins=(uv run --quiet --script dev/notebooks.py pins --repo someone-else/demo-repo)
     nb=analysis/demo.py
     sed -i.bak -E 's#git\+https://github\.com/someone-else/demo-repo@v[^"]*"#git+https://github.com/Someone-Else/demo-repo.git"#' "$nb"

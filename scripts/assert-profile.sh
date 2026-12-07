@@ -25,14 +25,20 @@ omits() {
 
 nb=notebooks/example.py
 
+# The justfile is a starter that imports the recipes the template maintains,
+# which keep the default.
+contains justfile "^import 'template\\.just'$"
+contains template.just '^set allow-duplicate-recipes$'
+contains template.just '^\[default\]$'
+
 case "$profile" in
     full | github)
         has LICENSE
         contains pyproject.toml '^license = "MIT"$'
         has CONTRIBUTING.md
-        contains justfile '^release:'
-        contains justfile '^check-release-deps:'
-        contains justfile '--cov-fail-under=90'
+        contains template.just '^release:'
+        contains template.just '^check-release-deps:'
+        contains template.just '--cov-fail-under=90'
         contains pyproject.toml 'Python :: 3\.14",$'
         omits pyproject.toml 'Python :: 3\.15'
         contains .github/workflows/ci.yml 'fromJSON\(needs\.pythons'
@@ -50,8 +56,8 @@ case "$profile" in
         # placeholder is not. It must also stay valid SPDX — see AGENTS.md.
         contains pyproject.toml '^license = "LicenseRef-TODO-CHOOSE-A-LICENSE"$'
         has CONTRIBUTING.md
-        omits justfile '^release:'
-        omits justfile 'check-release-deps'
+        omits template.just '^release:'
+        omits template.just 'check-release-deps'
         lacks docs
         lacks zensical.toml
         lacks .github/workflows/docs.yml
@@ -59,7 +65,7 @@ case "$profile" in
         lacks notebooks
         lacks dev
         omits pyproject.toml '"dev/"'
-        omits justfile 'marimo|notebook'
+        omits template.just 'marimo|notebook'
         omits .github/workflows/ci.yml 'canonical|notebooks'
         omits AGENTS.md 'marimo|zensical|docs/'
         ;;
@@ -68,8 +74,8 @@ case "$profile" in
         contains pyproject.toml '^license = "LicenseRef-TODO-CHOOSE-A-LICENSE"$'
         lacks CONTRIBUTING.md
         omits README.md 'CONTRIBUTING'
-        omits justfile '^release:'
-        omits justfile 'cov-fail-under'
+        omits template.just '^release:'
+        omits template.just 'cov-fail-under'
         # Research code runs on one interpreter, so CI tests that one.
         contains pyproject.toml 'Python :: 3\.12",$'
         omits pyproject.toml 'Python :: 3\.1[3-9]'
@@ -97,13 +103,13 @@ case "$profile" in
     full) contains "$nb" '^#     "demo-pkg>=0\.1",$' ;;
     github)
         contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-repo@v0\.1\.0",$'
-        contains justfile '^pin-notebooks:'
-        contains justfile '--repo someone-else/demo-repo\)?$'
-        contains justfile 'new .*--release github --repo someone-else/demo-repo --docs$'
+        contains template.just '^pin-notebooks:'
+        contains template.just '--repo someone-else/demo-repo\)?$'
+        contains template.just 'new .*--release github --repo someone-else/demo-repo --docs$'
         ;;
     research) contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-pkg",$' ;;
 esac
-[ "$profile" = github ] || omits justfile 'pin-notebooks'
+[ "$profile" = github ] || omits template.just 'pin-notebooks'
 # Every profile with notebooks has docs, so the example declares its page.
 [ ! -e "$nb" ] || contains "$nb" '^# output = "docs/notebooks/example\.md"$'
 
@@ -112,11 +118,9 @@ case "$profile" in
         contains pyproject.toml '^module-name = "demo_mod"$'
         contains pyproject.toml '^Repository = "https://github\.com/someone-else/demo-repo"$'
         contains zensical.toml '^repo_url = "https://github\.com/someone-else/demo-repo"$'
-        contains justfile "^import\\? 'demo-repo\\.just'$"
         ;;
     *)
         contains pyproject.toml '^module-name = "demo_pkg"$'
-        contains justfile "^import\\? 'demo-pkg\\.just'$"
         ;;
 esac
 
@@ -134,7 +138,7 @@ contains .pre-commit-config.yaml "--docstring-style, \"$style\" \]$"
 for doc in AGENTS.md README.md CONTRIBUTING.md; do
     [ -e "$doc" ] || continue
     for recipe in $(grep -oE 'just [a-z][a-z-]*' "$doc" | awk '{print $2}' | sort -u); do
-        grep -qE "^$recipe( |:)" justfile \
-            || { echo "error: $profile: $doc mentions \`just $recipe\`, not in justfile" >&2; exit 1; }
+        grep -qE "^$recipe( |:)" justfile template.just \
+            || { echo "error: $profile: $doc mentions \`just $recipe\`, not in the justfiles" >&2; exit 1; }
     done
 done
