@@ -45,11 +45,12 @@ EXPORTER = Requirement("marimo-md-export>=0.11.0")
 # Indented, so that this file does not itself contain an `app = marimo.App(`
 # line and so is never taken for a notebook.
 #
-# The `# ruff: noqa:` line exempts each notebook from rules that do not fit one;
-# a path pattern in pyproject.toml would also exempt the helpers beside it.
+# A file-level ruff noqa line below the script metadata exempts each notebook
+# from rules that do not fit one; a path pattern in pyproject.toml would also
+# exempt the helpers beside it.
 #   B018     a bare trailing expression is a cell's output.
-#   E501     ruff cannot rewrap prose in mo.md(), and a line-level `# noqa`
-#            flip-flops between marimo and ruff format.
+#   E501     ruff cannot rewrap prose in mo.md(), and a line-level noqa
+#            comment flip-flops between marimo and ruff format.
 #   F841     exploratory cells leave unused variables.
 #   RUF001/3 prose has en dashes and Greek letters.
 #   RUF100   codes a notebook does not trigger yet are neither reported unused
