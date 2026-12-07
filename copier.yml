@@ -38,7 +38,7 @@ package_name:
 # from its repository, e.g. `ukceh-catena` in NERC-CEH/catena.
 repo_name:
   type: str
-  help: GitHub repository name, for URLs and the project recipes file <repo_name>.just
+  help: GitHub repository name, for URLs
   default: "{{ project_name }}"
   validator: "{% if not repo_name %}Required{% endif %}"
 
@@ -131,7 +131,7 @@ with_marimo:
 
 # Starter files: written by `copy`, never by `update`, so a project can rewrite
 # or delete them without conflicts, and a deleted one stays deleted (which
-# `_skip_if_exists` would recreate). See docs/adr/0004 and 0005. Setting `_exclude`
+# `_skip_if_exists` would recreate). See docs/adr/0004, 0005 and 0012. Setting `_exclude`
 # replaces Copier's default list, so the first entries restate it. Patterns
 # match like .gitignore: one without a slash matches at any depth, so a root
 # file is written `/README.md`, or it would also exclude docs/adr/README.md.
@@ -149,6 +149,7 @@ _exclude:
   - "{% if _copier_operation == 'update' %}/CONTRIBUTING.md{% endif %}"
   - "{% if _copier_operation == 'update' %}/.gitignore{% endif %}"
   - "{% if _copier_operation == 'update' %}/zensical.toml{% endif %}"
+  - "{% if _copier_operation == 'update' %}/justfile{% endif %}"
   - "{% if _copier_operation == 'update' %}docs/index.md{% endif %}"
   - "{% if _copier_operation == 'update' %}docs/api.md{% endif %}"
   - "{% if _copier_operation == 'update' %}src/{{ package_name }}/__init__.py{% endif %}"

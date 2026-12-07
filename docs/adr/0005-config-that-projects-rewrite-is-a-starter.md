@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted; amends decisions 2 and 3 of [ADR 0004](0004-starter-files-are-written-once.md) |
+| **Status** | Accepted; amends decisions 2 and 3 of [ADR 0004](0004-starter-files-are-written-once.md); decision 3 amended by [ADR 0012](0012-the-justfile-is-a-starter.md) |
 | **Date** | 2026-12-04 |
 
 ## Context

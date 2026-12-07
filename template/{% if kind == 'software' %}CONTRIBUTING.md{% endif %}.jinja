@@ -12,7 +12,7 @@ Install the project and its development dependencies with
 uv sync
 ```
 
-A [`justfile`](justfile) provides the common tasks.
+A [`justfile`](justfile) provides the common tasks, most of them imported from [`template.just`](template.just).
 Run every check{% if with_docs %} and build the docs{% endif %} with `uv run just`, and list the other recipes, each with a one-line description, with `uv run just --list`.
 
 The recipes call tools installed in the project's virtual environment, so prefix each command with `uv run`, e.g. `uv run just test`, unless that environment is activated (for example by direnv).
