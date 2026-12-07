@@ -28,6 +28,7 @@ In a research project they are often analyses without a page, expensive to run, 
 3. **`run-notebook <path>` runs one notebook as a script**, in the environment its metadata declares, against the working tree, as `check-notebooks <path>` did.
 4. **`dev/notebooks.py` requires `marimo-md-export>=0.11.0rc2`** when exporting, and exempts it from the `exclude-newer` cutoff of [ADR 0001](0001-dependency-floors-cutoff-and-canary.md).
    The floor names the pre-release so that uv may pick it.
+   Since 0.11.0 the floor is `>=0.11.0`: a floor naming a pre-release lets uv pick any later pre-release too.
 5. **A project's own package is dropped from the extra packages a notebook's environment is given**, as it already is from the notebook's metadata, since the working tree provides it.
    This matters only to marimo-md-export, whose working tree would otherwise compete with the floor.
 
