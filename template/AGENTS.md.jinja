@@ -35,7 +35,7 @@ That export is what runs it, in CI's docs workflow: it fails if a cell raises, u
 Edit the notebook, not the Markdown.
 It refuses to overwrite a tracked file, and warns about an export that is not gitignored; `.gitignore` covers `docs/notebooks/` only.
 {%- endif %}
-Every notebook starts, below its metadata, with `# ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100`, which stops ruff and marimo undoing each other's fixes; `pyproject.toml` explains each code.
+Every notebook starts, below its metadata, with `# ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100`, which stops ruff and marimo undoing each other's fixes; `dev/notebooks.py` explains each code.
 `just new-notebook <path>` writes both.
 Helper modules get no such exemption.
 Nothing runs {% if with_docs %}the notebooks without a page{% else %}every notebook{% endif %}, as they may be expensive: run one with `just run-notebook <path>` when it matters.
