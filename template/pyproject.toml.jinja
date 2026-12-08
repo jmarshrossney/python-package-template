@@ -42,8 +42,9 @@ Documentation = "https://{{ github_owner|lower }}.github.io/{{ repo_name }}"
 [dependency-groups]
 dev = [
 {%- if with_marimo %}
-    # For `marimo check`; notebooks declare their own dependencies.
-    "marimo>=0.23.16",
+    # For `marimo check`; notebooks declare their own dependencies. From 0.26.0
+    # `marimo check --fix` deletes the bare `return` ending a cell, as ruff does.
+    "marimo>=0.26.0",
 {%- endif %}
     "pre-commit>=4.6.1",
     "pyright>=1.1.411",

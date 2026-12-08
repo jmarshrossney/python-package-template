@@ -55,9 +55,7 @@ EXPORTER = Requirement("marimo-md-export>=0.11.0")
 #   RUF001/3 prose has en dashes and Greek letters.
 #   RUF100   codes a notebook does not trigger yet are neither reported unused
 #            nor stripped by `ruff check --fix`.
-# If "PL" is ever selected, add PLC0415 (imports in cells). Below marimo 0.26.0
-# add PLR1711 too: ruff deletes the bare `return` ending a cell that returns
-# nothing and `marimo check --fix` re-adds it, where 0.26.0 deletes it as well.
+# If "PL" is ever selected, add PLC0415 (imports in cells).
 NOTEBOOK = '''\
     # /// script
     # requires-python = "{python}"

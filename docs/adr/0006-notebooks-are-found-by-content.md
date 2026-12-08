@@ -41,7 +41,8 @@ No one directory name suits every project: `analysis/` for research, `examples/`
 ## Consequences
 
 - A notebook made outside the template lacks the comment, and fails ruff, loudly, usually on its first long `mo.md()` line, until it is added.
-- Changing the set of exempt codes means editing every notebook; adding `PL` to ruff's `select` means adding `PLC0415` to each, and `PLR1711` too below marimo 0.26.0, whose `marimo check --fix` re-adds the bare `return` that ruff deletes from a cell returning nothing.
+- Changing the set of exempt codes means editing every notebook; adding `PL` to ruff's `select` means adding `PLC0415` to each.
+  `PLR1711` needed adding too until the marimo floor reached 0.26.0, whose `marimo check --fix` deletes the bare `return` ending a cell, as ruff does, instead of re-adding it.
 - Exports always land under `docs/notebooks/`, so the generated Markdown stays in one ignored directory; a project wanting `docs/recipes/` changes the recipe in its own copy or the nav.
 - Existing projects keep `notebooks/example/notebook.py`, which the recipes find by content like any other, but it lacks the comment and loses the old per-file-ignores on update, so it needs the comment added by hand.
 
