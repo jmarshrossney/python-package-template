@@ -329,22 +329,26 @@ mv justfile.orig justfile
 uv build
 # The generated CI's `smoke` job: the built wheel installs and runs on its own.
 uv run --isolated --no-project --with dist/*.whl python -c "import $pkg"
-# Pins are written to the script metadata only, tag or no tag, .git or not,
-# whatever the owner's case; a link in the notebook body is left alone.
+# Pins find the project's dependency by name, so a URL under another owner and
+# a bare name are caught as well as a stale tag; extras and a marker survive,
+# and only the script metadata is touched, never a link in the notebook body.
 if grep -q '^pin-notebooks:' template.just; then
     pins=(uv run --quiet --script dev/notebooks.py pins --repo someone-else/demo-repo)
-    nb=analysis/demo.py
-    sed -i.bak -E 's#git\+https://github\.com/someone-else/demo-repo@v[^"]*"#git+https://github.com/Someone-Else/demo-repo.git"#' "$nb"
-    printf '# see "https://github.com/someone-else/demo-repo"\n' >> "$nb"
-    rm "$nb.bak"
+    url=git+https://github.com/someone-else/demo-repo@v9.9.9
+    sed -i.bak -E 's#"demo-pkg @ [^"]*"#"demo-pkg @ git+https://github.com/Old-Owner/demo-repo.git"#' analysis/demo.py
+    sed -i.bak -E "s#\"demo-pkg @ [^\"]*\"#\"demo-pkg[x] ; python_version >= '3.12'\"#" analysis/other.py
+    printf '# see "https://github.com/someone-else/demo-repo"\n' >> analysis/demo.py
+    rm analysis/demo.py.bak analysis/other.py.bak
+    grep -q Old-Owner analysis/demo.py
     [ "$("${pins[@]}" check 9.9.9)" = "$(printf 'analysis/demo.py\nanalysis/other.py\nnotebooks/example.py')" ] \
         || { echo "error: pins check missed an unpinned notebook" >&2; exit 1; }
     "${pins[@]}" write 9.9.9
     [ -z "$("${pins[@]}" check 9.9.9)" ] \
         || { echo "error: pins write left a notebook unpinned" >&2; exit 1; }
-    grep -q 'Someone-Else/demo-repo.git@v9.9.9"' "$nb"
-    grep -q '^# see "https://github.com/someone-else/demo-repo"$' "$nb"
-    git checkout -- "$nb" analysis/other.py notebooks/example.py
+    grep -q "\"demo-pkg @ $url\"" analysis/demo.py
+    grep -q "\"demo-pkg\[x\] @ $url ; python_version >= '3.12'\"" analysis/other.py
+    grep -q '^# see "https://github.com/someone-else/demo-repo"$' analysis/demo.py
+    git checkout -- analysis/demo.py analysis/other.py notebooks/example.py
 fi
 # Last, because it rewrites pins and relocks. Cutoff lifted as in CI.
 if [ "$variant" = "full" ]; then
