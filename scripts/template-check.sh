@@ -22,7 +22,7 @@ esac
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Nested in this repository, so the render gets its own `git init` below before
-# anything runs git in it: otherwise `check-canonical` and `dev/notebooks.py`
+# anything runs git in it: otherwise `lint-notebooks` and `dev/notebooks.py`
 # would see this repository instead.
 dst="$root/rendered/$variant"
 # Packages the notebook-sources check depends on, beside the render rather than
@@ -97,7 +97,7 @@ fi
 
 [ "$fail" -eq 0 ] || exit 1
 
-# check-canonical diffs the working tree, so it needs to be a repo. Not
+# lint-notebooks diffs the working tree, so it needs to be a repo. Not
 # `uv sync --locked`: a fresh render has no uv.lock, this call writes it.
 git init -q .
 uv sync --group dev
@@ -105,10 +105,10 @@ uv sync --group dev
 # A notebook outside notebooks/, made by `new-notebook`, and a helper module
 # beside it, which marimo would reject as a notebook: the recipes must find
 # notebooks by content, anywhere, and leave the helper to ruff alone. Added to
-# the index before check-canonical, whose `git diff` ignores untracked files.
+# the index before lint-notebooks, whose `git diff` ignores untracked files.
 if [ -d notebooks ]; then
     uv run just new-notebook analysis/demo.py
-    # One moved to another docs page, which must survive `check-canonical`.
+    # One moved to another docs page, which must survive `lint-notebooks`.
     uv run just new-notebook analysis/other.py
     if grep -q '^docs-notebooks' template.just; then
         sed -i.bak 's|^# output = "docs/analysis/other.md"$|# output = "docs/guides/other.md"|' analysis/other.py
@@ -222,7 +222,7 @@ if grep -q '^check-release-deps:' template.just; then
     rm pyproject.toml.bak
 fi
 if [ "$variant" != "minimal" ]; then
-    uv run just check-canonical
+    uv run just lint-notebooks
     uv run just run-notebook analysis/demo.py
     # The docs workflow's two steps: export through the overlay, then build.
     uv run just docs-notebooks

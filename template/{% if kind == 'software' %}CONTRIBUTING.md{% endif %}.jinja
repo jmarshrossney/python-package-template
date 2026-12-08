@@ -30,7 +30,7 @@ pre-commit install
 A [marimo](https://marimo.io/) notebook is any `.py` file outside `src/`, `tests/` and `docs/` that defines `app = marimo.App(`, so it can live in any directory (`notebooks/` by default), with helper modules and data beside it.
 Create one with `just new-notebook <path>`, or start it by hand, below its script metadata, with `# ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100`; `pyproject.toml` explains why.
 Each lists its own dependencies, this package included, in its inline script metadata.
-Edit one with `just edit notebooks/<path>.py`, or run it as a script with `just run-notebook notebooks/<path>.py`; both install this package from your working tree rather than the published copy the metadata names.
+Edit one with `just edit-notebook notebooks/<path>.py`, or run it as a script with `just run-notebook notebooks/<path>.py`; both install this package from your working tree rather than the published copy the metadata names.
 {%- endif %}
 {%- if with_docs %}
 

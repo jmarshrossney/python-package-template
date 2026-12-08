@@ -31,7 +31,7 @@ jobs:
             || { echo "::error::justfile does not import template.just, so receives no template recipes: replace it with a fresh render's"; exit 1; }
       - run: uv run just lint-check
 {%- if with_marimo %}
-      - run: uv run just check-canonical
+      - run: uv run just lint-notebooks
 {%- endif %}
       - run: uv run just typecheck
 
