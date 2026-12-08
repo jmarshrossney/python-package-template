@@ -59,7 +59,7 @@ Nothing is published to PyPI; users install a tag from GitHub.
 {%- endif %}
 
 1. `uv version --bump rc` (`0.2.0.dev1` → `0.2.0rc1`, `0.2.0rc1` → `0.2.0rc2`), or `--bump stable` for a full release, {% if release == 'github' and with_marimo %}then `just pin-notebooks` to move every notebook's tag to that version, {% endif %}and commit it to `main`.
-2. `just release`, which refuses a dev version, a dirty tree, {% if release == 'github' and with_marimo %}an unpinned notebook, {% endif %}a `main` that differs from `origin/main`, or a stable version whose runtime dependencies or extras allow a pre-release (`just check-release-deps`).
+2. `just release`, which refuses a dev version, a dirty tree, {% if release == 'github' and with_marimo %}an unpinned notebook, {% endif %}a `main` that differs from `origin/main`, or runtime dependencies or extras the release cannot name (`just check-release-deps`): {% if release == 'pypi' %}any git, url or path source, since the wheel omits `[tool.uv.sources]`, and for a stable version a pre-release specifier{% else %}a path source or a git source following a branch, and for a stable version a pre-release specifier or a git source pinned to a commit or a pre-release tag{% endif %}.
    It creates the GitHub release with notes generated from the PRs merged since the previous release; edit them on GitHub to add anything, such as upgrade steps, that a PR title cannot say.
    For a stable release after pre-releases, check the notes cover everything since the last stable release, and if not, regenerate them on the release's edit page with that tag as the previous one.
 3. After a full release, `uv version --bump minor --bump dev` and commit, so a git install of `main` does not report the released version.
