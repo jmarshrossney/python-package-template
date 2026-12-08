@@ -208,18 +208,66 @@ fi
 
 if grep -q '^check-release-deps:' template.just; then
     cp pyproject.toml pyproject.toml.orig
-    # Pre-release-looking text outside a version specifier, or under `!=`.
-    sed -i.bak "s|^dependencies = \[\]\$|dependencies = [\"h5py>=3.0\", \"py3a1b>=1.0; python_version < '3.13'\", \"legacy!=2.0b1\", \"pkg @ git+https://example.com/pkg@v1.0rc1\"]|" pyproject.toml
-    uv run --no-sync just check-release-deps
-    sed -i.bak 's|^dependencies = \[|dependencies = ["xarray-annotated[cf]>=0.9.0rc2", |' pyproject.toml
-    if out=$(uv run --no-sync just check-release-deps 2>&1); then
-        echo "error: check-release-deps passed a pre-release dependency" >&2
-        exit 1
+    # Asserts that check-release-deps, at version $1, names exactly the rest.
+    deps_check() {
+        sed -i "s|^version = .*|version = \"$1\"|" pyproject.toml
+        local out named want
+        out=$(uv run --no-sync just check-release-deps 2>&1) || true
+        named=$({ grep -o '^  [^: ]*' <<< "$out" || true; } | sed 's/^  //' | sort -u | xargs)
+        want=$(printf '%s\n' "${@:2}" | sort -u | xargs)
+        [ "$named" = "$want" ] || {
+            echo "error: check-release-deps at $1 named '$named', not '$want':" >&2
+            echo "$out" >&2
+            exit 1
+        }
+    }
+    # Pre-release-looking text outside a version specifier, or under `!=`, and
+    # a pre-release specifier, which only a stable version refuses.
+    sed -i "s|^dependencies = \[\]\$|dependencies = [\"h5py>=3.0\", \"py3a1b>=1.0; python_version < '3.13'\", \"legacy!=2.0b1\", \"pkg @ git+https://example.com/pkg@v1.0rc1\", \"xarray-annotated[cf]>=0.9.0rc2\"]|" pyproject.toml
+    deps_check 0.1.0 'xarray-annotated[cf]>=0.9.0rc2'
+    deps_check 0.1.0rc1
+
+    # Sources, against a local repository with a stable tag, a pre-release tag
+    # on the same commit, a branch, and an untagged commit after them.
+    deps=$src/deps
+    mkdir -p "$deps"
+    g=(git -C "$deps" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c tag.gpgsign=false)
+    "${g[@]}" init -q
+    "${g[@]}" commit -q --allow-empty -m one
+    "${g[@]}" tag v1.0
+    "${g[@]}" tag -a v1.1rc1 -m rc
+    "${g[@]}" branch feature
+    "${g[@]}" commit -q --allow-empty -m two
+    commit=$("${g[@]}" rev-parse HEAD)
+    url=file://$deps
+    cp pyproject.toml.orig pyproject.toml
+    sed -i 's|^dependencies = \[\]$|dependencies = ["S_Tag>=1", "s-pre>=1", "s-commit>=1", "s-branch>=1", "s-norev>=1", "s-tagkey>=1", "s-unknown>=1", "s-path>=1", "s-url>=1", "s-index>=1"]|' pyproject.toml
+    cat >> pyproject.toml <<TOML
+
+[tool.uv.sources]
+s-tag = { git = "$url", rev = "v1.0" }
+s-pre = [{ git = "$url", rev = "v1.1rc1", marker = "sys_platform == 'linux'" }, { git = "$url", rev = "v1.0", marker = "sys_platform != 'linux'" }]
+s-commit = { git = "$url", rev = "${commit:0:12}" }
+s-branch = { git = "$url", rev = "feature" }
+s-norev = { git = "$url" }
+s-tagkey = { git = "$url", tag = "v1.0" }
+s-unknown = { git = "$url", rev = "nonesuch" }
+s-path = { path = "../s-path" }
+s-url = { url = "https://example.com/s-url-1.0.tar.gz" }
+s-index = { index = "pytorch" }
+dev-only = { git = "$url" }
+TOML
+    if grep -qx 'release: pypi' .copier-answers.yml; then
+        for v in 0.1.0 0.1.0rc1; do
+            deps_check $v s-tag s-pre s-commit s-branch s-norev s-tagkey s-unknown s-path s-url
+        done
+    else
+        rejected=(s-branch s-norev s-tagkey s-unknown s-path)
+        deps_check 0.1.0rc1 "${rejected[@]}"
+        deps_check 0.1.0 "${rejected[@]}" s-pre s-commit
     fi
-    grep -q 'xarray-annotated' <<< "$out" && ! grep -q 'h5py\|py3a1b\|legacy\|pkg @' <<< "$out" \
-        || { echo "error: check-release-deps named the wrong dependencies: $out" >&2; exit 1; }
     mv pyproject.toml.orig pyproject.toml
-    rm pyproject.toml.bak
+    rm -rf "$deps"
 fi
 if [ "$variant" != "minimal" ]; then
     uv run just lint-notebooks
