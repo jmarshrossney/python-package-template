@@ -30,8 +30,9 @@ Run notebooks through the recipes (`just run-notebook <path>`, `just edit <path>
 The environment holds nothing else, so a dependency missing from the metadata fails there too.
 `python <notebook>` ignores the metadata, and `uv run <notebook>` ignores the working tree.
 {%- if with_docs %}
-Each notebook declares its docs page in its script metadata, as `output` under `[tool.marimo-md-export]`: a path under `docs/`, from the project root, which `just docs-notebooks` writes to and refuses to run without.
-That export is what runs it, in CI's docs workflow: it fails if a cell raises, unless the cell is marked `# @raises`, or `# @raises ExceptionType`, and a marked cell must raise.
+A notebook with a docs page declares it in its script metadata, as `output` under `[tool.marimo-md-export]`: a path under `docs/`, from the project root, which `just docs-notebooks` writes to.
+`just docs-notebooks` alone exports every notebook with a page and skips the rest, which are run only by hand; given a notebook without a page, it fails.
+That export is what runs a notebook with a page, in CI's docs workflow: it fails if a cell raises, unless the cell is marked `# @raises`, or `# @raises ExceptionType`, and a marked cell must raise.
 Edit the notebook, not the Markdown.
 It refuses to overwrite a tracked file, and warns about an export that is not gitignored; `.gitignore` covers `docs/notebooks/` only.
 {%- endif %}

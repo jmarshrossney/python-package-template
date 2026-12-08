@@ -230,9 +230,16 @@ if [ "$variant" != "minimal" ]; then
     test -f docs/analysis/demo.md
     test -f docs/guides/other.md
     test ! -e docs/analysis/other.md
-    # A notebook without a page blocks its own export, not another's.
+    # A notebook without a page is skipped, and named, when none is given,
+    # and blocks its own export when given, not another's.
     cp analysis/demo.py analysis/demo.py.orig
     sed -i.bak '/^# \[tool\.marimo-md-export\]$/d;/^# output = /d' analysis/demo.py
+    rm docs/analysis/demo.md
+    out=$(uv run just docs-notebooks 2>&1) \
+        || { echo "error: docs-notebooks failed on a notebook without a page: $out" >&2; exit 1; }
+    test ! -e docs/analysis/demo.md
+    grep -q 'no page: analysis/demo.py' <<< "$out" \
+        || { echo "error: docs-notebooks did not name the skipped notebook: $out" >&2; exit 1; }
     uv run just docs-notebooks notebooks/example.py
     if out=$(uv run just docs-notebooks analysis/demo.py 2>&1); then
         echo "error: docs-notebooks exported a notebook that declares no page" >&2
