@@ -52,6 +52,7 @@ In a research project they are often analyses without a page, expensive to run, 
 
 - Notebooks with a page run on one Python, in the docs job, not across the test matrix; `just` runs none, so run `just docs-notebooks` before `just docs` to check them locally.
 - A notebook without a page is never run automatically, in a project with docs or without; nothing catches it breaking until someone runs it.
+  `docs-notebooks` with no paths exports only the notebooks with a page and names the rest; given a notebook without one, it fails ([#35](https://github.com/jmarshrossney/python-package-template/issues/35)).
 - After `copier update`, `just check-notebooks` no longer exists: a project's own AGENTS.md and CONTRIBUTING.md, which the update does not touch, may still name it.
   A notebook with a page that raises fails `docs-notebooks` where it passed before, until its cell is fixed or marked.
 - A same-day marimo-md-export release reaches every project's docs build without the week's delay, including a broken one.
