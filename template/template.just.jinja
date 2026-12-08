@@ -36,9 +36,9 @@ lint-check:
 # `marimo check` fixes non-canonical cell signatures silently, so only the diff
 # catches them.
 [doc('Check notebooks are in canonical form')]
-[group('check')]
+[group('notebooks')]
 [script]
-check-canonical:
+lint-notebooks:
   nbs=$(uv run --quiet --script dev/notebooks.py paths)
   [[ -n $nbs ]] || exit 0
   marimo check --fix $nbs
@@ -82,7 +82,7 @@ doctest:
 # Open a notebook in marimo
 [group('notebooks')]
 [arg('path', pattern='\S+\.py')]
-edit path:
+edit-notebook path:
   uv run --quiet --script dev/notebooks.py edit "$1"
 
 # Run a notebook as a script

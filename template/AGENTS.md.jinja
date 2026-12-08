@@ -26,7 +26,7 @@ Releases are made by the maintainer only.
 A marimo notebook is any `.py` file outside `src/`, `tests/` and `docs/` that defines `app = marimo.App(`; the recipes find them by that line, so notebooks can live in any directory, with helper modules and data beside them.
 `notebooks/` is only the default.
 Each notebook's inline script metadata is its only dependency list, and names this package as a reader would install it.
-Run notebooks through the recipes (`just run-notebook <path>`, `just edit <path>`), which install this package from the working tree, with any extras the metadata asks of it, in place of the copy the metadata names.
+Run notebooks through the recipes (`just run-notebook <path>`, `just edit-notebook <path>`), which install this package from the working tree, with any extras the metadata asks of it, in place of the copy the metadata names.
 The environment holds nothing else, so a dependency missing from the metadata fails there too.
 `python <notebook>` ignores the metadata, and `uv run <notebook>` ignores the working tree.
 {%- if with_docs %}

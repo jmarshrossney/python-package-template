@@ -345,7 +345,7 @@ def new(path: str, release: str, repo: str, docs: bool) -> None:
     # Into whatever form the installed marimo and ruff consider canonical.
     subprocess.run(["marimo", "check", "--fix", p], capture_output=True)
     subprocess.run(["ruff", "format", "--quiet", p], check=True)
-    print(f"created {p}; open it with: just edit {p}")
+    print(f"created {p}; open it with: just edit-notebook {p}")
 
 
 def declared_page(notebook: str) -> str | None:
