@@ -19,6 +19,17 @@ CI tests the Pythons named by the `Programming Language :: Python :: 3.x` classi
 {%- if release != 'none' %}
 Releases are made by the maintainer only.
 {%- endif %}
+{%- if release == 'pypi' %}
+A runtime dependency cannot have a git, url or path source in `[tool.uv.sources]`: the wheel omits them, so pip looks for the bare name on PyPI.
+{%- elif release == 'github' %}
+A runtime dependency from git is pinned with `rev = "<tag>"` in `[tool.uv.sources]`, never a branch; a commit will do for a pre-release only, and a path source not at all.
+{%- endif %}
+{%- if release != 'none' %}
+`just check-release-deps` enforces what a release can depend on.
+{%- endif %}
+{%- if with_marimo %}
+Write a git source's tag as `rev =`, not `tag =`, which uv lowers to a URL that conflicts with the one `dev/notebooks.py` writes for notebooks.
+{%- endif %}
 {%- if with_marimo %}
 
 ## Notebooks
