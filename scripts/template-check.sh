@@ -460,7 +460,7 @@ cp dev/changelog.py "$cl/"
     # The starter is what `add` writes into a project without one.
     printf '[{"number": 2, "url": "u2", "body": "## Changelog\\n\\nAdds B."}]' > prs.json
     python3 changelog.py add --version 0.1.0rc1 --prs prs.json >/dev/null
-    head -n "$(wc -l < "$dst/CHANGELOG.md")" CHANGELOG.md | cmp -s - "$dst/CHANGELOG.md" \
+    sed '/^## /,$d' CHANGELOG.md | cmp -s - "$dst/CHANGELOG.md" \
         || { echo "error: the CHANGELOG.md starter differs from what add writes" >&2; exit 1; }
     cp "$dst/CHANGELOG.md" CHANGELOG.md
     cat > prs.json <<'JSON'
