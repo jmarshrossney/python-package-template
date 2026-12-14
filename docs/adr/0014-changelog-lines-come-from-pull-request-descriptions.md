@@ -84,6 +84,7 @@ As an environment variable it is only ever data.
 - **Projects made before v0.8.0** receive the template, the workflow and the script on `copier update`, but not `CHANGELOG.md` or the guidance in `AGENTS.md` and `CONTRIBUTING.md`, which are starters.
   Their first `just changelog` creates the file; `release` says so when it is missing.
   Their copier-update PR is the first to need a `## Changelog` section, since it brings the workflow.
+- **The section runs to the next heading or the end of the description**, so a footer after it, such as an attribution line, fails the check as a second line; the template keeps the section last and says so, and the error does too.
 - **PRs merged before a project took up the scheme are never listed**, as they have no section; `just changelog` counts them once per run.
 - **`dev/` exists in every project**, holding `changelog.py`, and pyright checks it in every project.
 

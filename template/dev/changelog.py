@@ -76,7 +76,10 @@ def line_of(body: str) -> str | None:
         fail("the '## Changelog' section is empty: write one line, or 'none'")
     errors = []
     if len(lines) > 1:
-        errors.append(f"{len(lines)} lines, not one")
+        errors.append(
+            f"{len(lines)} lines, not one (the section runs to the next heading or "
+            "the end, so put anything after it above it)"
+        )
     if any(re.match(r"[-*+]\s", line) for line in lines[1:]):
         errors.append("a second bullet")
     if any(line.startswith("#") for line in lines):
