@@ -29,6 +29,7 @@ pre-commit install
 Fill in the `## Changelog` section of the description: one line saying what changes for users, in one or two sentences and without links, or `none`.
 Start it `Breaking: ` if users must act, and give the steps in the description, which the line will link to.
 CI checks the format, and fails a pull request that edits `CHANGELOG.md`: the maintainer collects the lines into it at release.
+Below it, the `## AI use` section says which parts were written or reviewed by AI, and which tools were used, or `none`; CI checks only that it is there.
 {%- if with_marimo %}
 
 ## Notebooks

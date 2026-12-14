@@ -18,7 +18,7 @@ An agent asked to "update the changelog" writes a paragraph per change, edits ea
 
 1. **Each PR description has a `## Changelog` section** holding one line, of one or at most two sentences and about 300 characters, with no link, heading or second bullet, or `none`.
    A line may start `Breaking: `, which means the PR needs action from users; the steps go in the PR description.
-   `.github/pull_request_template.md` provides the section, with the rule in a comment.
+   `.github/pull_request_template.md` provides the section, with the rule in a comment, followed by an `## AI use` section saying which parts AI wrote or reviewed; the check requires that section but not its wording.
 2. **A `changelog` workflow checks the section on every PR** (opened, edited, reopened, synchronize), reading the body from the event payload through an environment variable, never interpolated into the script.
    It also fails a PR that changes `CHANGELOG.md`.
 3. **`just changelog` writes `CHANGELOG.md` on `main`**, appending `- <line> ([#N](<url>))` for every merged PR into `main` whose number the file does not yet link, and skipping `none`.
@@ -29,7 +29,7 @@ An agent asked to "update the changelog" writes a paragraph per change, edits ea
 5. **A pre-release shares the section of the version it leads to.**
    `0.2.0rc1`, `0.2.0rc2` and `0.2.0` all use `## 0.2.0`: `just changelog` run for an rc adds to it, and each release's notes are the section as it then stands.
 6. **`CHANGELOG.md` is a starter**, written by `copy` only, as in [ADR 0004](0004-starter-files-are-written-once.md); `just changelog` creates the same file in a project without one.
-7. **The logic is `dev/changelog.py`**, standard library only, so CI runs it with the runner's `python3` and the recipes with `uv run --script`.
+7. **The logic is `dev/changelog.py`**, standard library only, which CI and the recipes run with `uv run --script`, so its `requires-python` holds rather than the runner's `python3`.
    `dev/` is now rendered for every project, not only with marimo ([ADR 0009](0009-notebook-tooling-lives-in-a-script.md)).
    The template repository runs its own copy, `template/dev/changelog.py`, and keeps its own `CHANGELOG.md` from v0.8.0.
 
@@ -84,7 +84,7 @@ As an environment variable it is only ever data.
 - **Projects made before v0.8.0** receive the template, the workflow and the script on `copier update`, but not `CHANGELOG.md` or the guidance in `AGENTS.md` and `CONTRIBUTING.md`, which are starters.
   Their first `just changelog` creates the file; `release` says so when it is missing.
   Their copier-update PR is the first to need a `## Changelog` section, since it brings the workflow.
-- **The section runs to the next heading or the end of the description**, so a footer after it, such as an attribution line, fails the check as a second line; the template keeps the section last and says so, and the error does too.
+- **The section runs to the next heading.** An `## AI use` section follows it, which the check requires but does not read, so a footer such as an attribution line falls there rather than into the changelog line.
 - **PRs merged before a project took up the scheme are never listed**, as they have no section; `just changelog` counts them once per run.
 - **`dev/` exists in every project**, holding `changelog.py`, and pyright checks it in every project.
 

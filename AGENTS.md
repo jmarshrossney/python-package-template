@@ -108,6 +108,7 @@ Never edit the root `CHANGELOG.md`: CI fails a PR that does.
 Write the line in the `## Changelog` section of the PR description instead, as `.github/pull_request_template.md` says: one line of at most two sentences, no link, or `none`.
 `just changelog X.Y.Z` collects those lines on `main` at release, each linked to its PR, and `just release X.Y.Z` refuses a version without its section and uses that section as the GitHub release notes.
 What an existing project must do by hand after `copier update` goes in the PR description, which the line links to, and the line starts `Breaking:`.
+The `## AI use` section after it says which parts AI wrote or reviewed; CI requires it but does not read it.
 The same script, `template/dev/changelog.py`, does all of this here and in generated projects; see [ADR 0014](docs/adr/0014-changelog-lines-come-from-pull-request-descriptions.md).
 `template/CHANGELOG.md` is the generated project's starter, a template file like any other.
 

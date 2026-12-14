@@ -29,6 +29,8 @@ nb=notebooks/example.py
 has CHANGELOG.md
 has .github/pull_request_template.md
 contains .github/pull_request_template.md '^## Changelog$'
+contains .github/pull_request_template.md '^## AI use$'
+contains .github/workflows/changelog.yml 'uv run --quiet --script dev/changelog.py check'
 contains .github/workflows/changelog.yml 'PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}'
 has dev/changelog.py
 contains pyproject.toml '"dev/"\]$'

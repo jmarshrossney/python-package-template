@@ -432,10 +432,16 @@ cp dev/changelog.py "$cl/"
     expect_fail body.md 'is empty'
     sed 's/^## Changelog$/&\n\nAdds a thing. It is documented./' body.md > ok.md
     chk ok.md >/dev/null
-    printf '## Changelog\n\nnone\n' > none.md
+    printf '## Changelog\n\nnone\n\n## AI use\n\nnone\n' > none.md
     chk none.md >/dev/null
-    printf '## Changelog\n\nBreaking: replace the justfile.\n' > breaking.md
+    printf '## Changelog\n\nBreaking: replace the justfile.\n\n## AI use\n\nnone\n' > breaking.md
     chk breaking.md >/dev/null
+    # The AI use section is required, whatever it says, and closes the
+    # changelog section, so a footer below it is not read as a second line.
+    printf '## Changelog\n\nAdds a thing.\n' > noai.md
+    expect_fail noai.md "no '## AI use' section"
+    printf '## Changelog\n\nAdds a thing.\n\n## AI use\n\nDrafted with an agent.\n\nGenerated with a tool.\n' > footer.md
+    chk footer.md >/dev/null
     printf '## Changelog\n\n- One.\n- Two.\n' > two.md
     expect_fail two.md 'a second bullet'
     printf '## Changelog\n\nSee https://example.com for it.\n' > link.md

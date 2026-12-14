@@ -16,6 +16,8 @@ To add a step without replacing a recipe, redefine its hook in `justfile`:{% if 
 Never edit `CHANGELOG.md`: CI fails a pull request that does.
 Write its line in the `## Changelog` section of the pull request description instead: what changes for users, in one or two sentences, without links, or `none`; start it `Breaking: ` if they must act, and give the steps in the description.
 `just changelog` collects those lines into `CHANGELOG.md` on `main`{% if release != 'none' %} at release{% endif %}.
+Fill in the `## AI use` section below it too, saying which parts AI wrote or reviewed; CI requires the section.
+`.github/pull_request_template.md` provides both, and the template maintains it; put other pull request templates in `.github/PULL_REQUEST_TEMPLATE/`, each with both sections.
 Other tools add their own workflow file under `.github/workflows/` rather than jobs in `ci.yml`.
 A step the template's jobs need first, such as installing a system dependency, goes in a composite action at `.github/actions/setup/action.yml`, which every job{% if with_docs %}, the docs build included,{% endif %} runs after checkout if it exists.
 CI tests the Pythons named by the `Programming Language :: Python :: 3.x` classifiers in `pyproject.toml`: change them there, not in `ci.yml`.

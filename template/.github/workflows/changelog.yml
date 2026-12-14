@@ -27,6 +27,7 @@ jobs:
           fetch-depth: 2
       # The body reaches the script through the environment, never the script
       # text, where a crafted description could run as shell.
-      - run: python3 dev/changelog.py check --base HEAD^1
+      - uses: astral-sh/setup-uv@v8.1.0
+      - run: uv run --quiet --script dev/changelog.py check --base HEAD^1
         env:
           PR_BODY: ${{ github.event.pull_request.body }}

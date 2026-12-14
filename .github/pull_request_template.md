@@ -7,5 +7,12 @@ One line for CHANGELOG.md: what changes for a project generated from the templat
 Start it "Breaking: " if an existing project must act after `copier update`, and give the steps above.
 `just changelog` copies it into CHANGELOG.md with a link to this pull request, which is where the detail lives.
 CI checks the format, and fails a pull request that edits CHANGELOG.md.
-The section runs to the next heading or the end, so keep it last, with nothing after it.
+The section ends at the next heading.
+-->
+
+## AI use
+
+<!--
+Which parts were written or reviewed by AI, which by you, and which tools were used; or "none".
+CI checks only that this section exists.
 -->

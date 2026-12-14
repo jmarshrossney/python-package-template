@@ -5,15 +5,17 @@
 """Check a pull request's changelog line, and collect merged ones into CHANGELOG.md.
 
 Each pull request body has a `## Changelog` section holding one line for users,
-of one or two sentences and no link, or `none`. `check` enforces that format in
-CI, and fails a pull request that edits CHANGELOG.md, which only `add` writes,
-on `main`. `add` appends `- <line> ([#N](url))` for every merged pull request
+of one or two sentences and no link, or `none`, and an `## AI use` section. `check`
+enforces the line's format in CI, and that the AI use section exists, whatever
+it says; it also fails a pull request that edits CHANGELOG.md, which only `add`
+writes, on `main`. `add` appends `- <line> ([#N](url))` for every merged pull request
 not yet linked in the file, under a version heading, or a date heading in a
 research project. `notes` prints a version's section, as its release notes; a
 pre-release takes the section of the version it leads to.
 
 The template maintains this file, so `copier update` conflicts with local edits
-to it. It needs only the standard library, so CI runs it with `python3`.
+to it. It needs only the standard library; CI and the recipes run it with
+`uv run --script`.
 """
 
 import argparse
@@ -41,6 +43,7 @@ PREAMBLE: str = "\n".join(
 )
 MAX_LENGTH = 300
 SECTION = re.compile(r"(?im)^##[ \t]+changelog[ \t]*$")
+AI_USE = re.compile(r"(?im)^##[ \t]+ai use[ \t]*$")
 NEXT_HEADING = re.compile(r"(?m)^#{1,2}[ \t]")
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 # A full stop, question or exclamation mark ending the text, or followed by a
@@ -77,8 +80,8 @@ def line_of(body: str) -> str | None:
     errors = []
     if len(lines) > 1:
         errors.append(
-            f"{len(lines)} lines, not one (the section runs to the next heading or "
-            "the end, so put anything after it above it)"
+            f"{len(lines)} lines, not one (the section runs to the next heading, "
+            "so anything else goes under another)"
         )
     if any(re.match(r"[-*+]\s", line) for line in lines[1:]):
         errors.append("a second bullet")
@@ -109,6 +112,8 @@ def line_of(body: str) -> str | None:
 def check(body: str, base: str | None) -> None:
     """Check a pull request's body and, given its base, that it leaves CHANGELOG.md."""
     line = line_of(body)
+    if not AI_USE.search(body):
+        fail("no '## AI use' section: add one after '## Changelog'")
     if base is not None:
         changed = subprocess.run(
             ["git", "diff", "--name-only", base, "HEAD", "--", str(CHANGELOG)],
