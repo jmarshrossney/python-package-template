@@ -454,8 +454,10 @@ cp dev/changelog.py "$cl/"
     expect_fail caps.md "'Breaking: '"
     printf 'Nothing here.\n' > nosection.md
     expect_fail nosection.md "no '## Changelog' section"
-    # Through the environment, as CI passes it.
+    # Through the environment, as CI passes it, and with the CRLF line endings
+    # GitHub stores for a body edited in its web editor.
     PR_BODY=$(cat ok.md) python3 changelog.py check >/dev/null
+    PR_BODY=$(sed 's/$/\r/' ok.md) python3 changelog.py check >/dev/null
 
     # The starter is what `add` writes into a project without one.
     printf '[{"number": 2, "url": "u2", "body": "## Changelog\\n\\nAdds B."}]' > prs.json
@@ -467,18 +469,19 @@ cp dev/changelog.py "$cl/"
 [{"number": 1, "url": "u1", "body": "From before the scheme."},
  {"number": 2, "url": "u2", "body": "## Changelog\n\nAdds B."},
  {"number": 3, "url": "u3", "body": "## Changelog\n\nnone"},
- {"number": 4, "url": "u4", "body": "Bypassed the check."}
+ {"number": 4, "url": "u4", "body": "Bypassed the check."},
+ {"number": 7, "url": "u7", "body": "Edited on GitHub.\r\n\r\n## Changelog\r\n\r\nAdds G.\r\n\r\n## AI use\r\n\r\nnone"}
 ]
 JSON
     out=$(python3 changelog.py add --version 0.1.0rc1 --prs prs.json 2>&1)
     grep -q 'skipped: #4$' <<< "$out" \
         || { echo "error: add did not name a PR without a section: $out" >&2; exit 1; }
-    [ "$(python3 changelog.py notes 0.1.0rc2)" = '- Adds B. ([#2](u2))' ] \
+    [ "$(python3 changelog.py notes 0.1.0rc2)" = "$(printf -- '- Adds B. ([#2](u2))\n- Adds G. ([#7](u7))')" ] \
         || { echo "error: a pre-release did not take its version's section" >&2; exit 1; }
     sed -i 's/^]$/, {"number": 5, "url": "u5", "body": "## Changelog\\n\\nAdds E."}\n]/' prs.json
     python3 changelog.py add --version 0.1.0 --prs prs.json >/dev/null
     python3 changelog.py add --version 0.1.0 --prs prs.json >/dev/null
-    [ "$(python3 changelog.py notes v0.1.0)" = "$(printf -- '- Adds B. ([#2](u2))\n- Adds E. ([#5](u5))')" ] \
+    [ "$(python3 changelog.py notes v0.1.0)" = "$(printf -- '- Adds B. ([#2](u2))\n- Adds G. ([#7](u7))\n- Adds E. ([#5](u5))')" ] \
         || { echo "error: add is not keyed on PR numbers:" >&2; cat CHANGELOG.md >&2; exit 1; }
     sed -i 's/^]$/, {"number": 6, "url": "u6", "body": "## Changelog\\n\\nAdds F."}]/' prs.json
     python3 changelog.py add --date --prs prs.json >/dev/null
