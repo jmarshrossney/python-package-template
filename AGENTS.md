@@ -68,7 +68,8 @@ The scratch project is kept for inspection; `scripts/template-update-check.sh` e
 ## Dependency Maintenance
 
 There is no dependency bot, deliberately; see [ADR 0001](docs/adr/0001-dependency-floors-cutoff-and-canary.md).
-Leave the `[dependency-groups]` floors alone unless you need a feature, and never raise one above the version that existed a week ago.
+`[dependency-groups]` names packages bare, with a floor only where a file the template maintains needs a feature, and a comment saying which; see [ADR 0015](docs/adr/0015-floors-only-where-a-maintained-file-needs-a-feature.md).
+Never raise a floor above the version that existed a week ago.
 
 What does go stale is short, and none of it is weekly:
 
