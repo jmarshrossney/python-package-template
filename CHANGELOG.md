@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2
+
+- `just changelog` and the changelog check now read pull request descriptions edited on GitHub, which GitHub stores with CRLF line endings. ([#50](https://github.com/jmarshrossney/python-package-template/pull/50))
+
 ## 0.8.1
 
 - Correct mismatch in the template `CHANGELOG.md` vs `changelog.py` script, regarding the presence of a superfluous header. ([#49](https://github.com/jmarshrossney/python-package-template/pull/49))
