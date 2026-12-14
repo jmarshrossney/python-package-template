@@ -30,17 +30,7 @@ from typing import Any, NoReturn
 
 CHANGELOG = Path("CHANGELOG.md")
 # The starter CHANGELOG.md is exactly this, so a file made by `add` matches it.
-PREAMBLE: str = "\n".join(
-    [
-        "# Changelog",
-        "",
-        "One line per merged pull request, taken from its `## Changelog` section by "
-        "`just changelog`, newest section first.",
-        "Follow the link for the detail, including any upgrade steps; a line starting "
-        '"Breaking:" needs action from you.',
-        "",
-    ]
-)
+PREAMBLE: str = "# Changelog\n\n"
 MAX_LENGTH = 300
 SECTION = re.compile(r"(?im)^##[ \t]+changelog[ \t]*$")
 AI_USE = re.compile(r"(?im)^##[ \t]+ai use[ \t]*$")
@@ -215,9 +205,14 @@ def add(version: str | None, source: str | None) -> None:
             at -= 1
         lines[at:at] = entries
     else:
-        at = next((i for i, x in enumerate(lines) if x.startswith("## ")), len(lines))
+        at = next((i for i, x in enumerate(lines) if x.startswith("## ")), None)
         block = [title, "", *entries]
-        lines[at:at] = [*block, ""] if at < len(lines) else ["", *block]
+        if at is None:
+            while lines and not lines[-1]:
+                lines.pop()
+            lines += ["", *block]
+        else:
+            lines[at:at] = [*block, ""]
     CHANGELOG.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
     n = len(entries)
     print(f"added {n} line{'s' * (n != 1)} under '{title}' in {CHANGELOG}")
