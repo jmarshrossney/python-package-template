@@ -97,6 +97,17 @@ fi
 
 [ "$fail" -eq 0 ] || exit 1
 
+# Before `git init`, the notebook recipes say to run it. The ceiling stops git
+# finding this repository above the render.
+if [ -d notebooks ]; then
+    if out=$(GIT_CEILING_DIRECTORIES="$root/rendered" uv run --quiet --script dev/notebooks.py paths 2>&1); then
+        echo "error: notebooks.py found notebooks outside a git repository" >&2
+        exit 1
+    fi
+    grep -q 'run `git init` first' <<< "$out" \
+        || { echo "error: notebooks.py did not say to run git init: $out" >&2; exit 1; }
+fi
+
 # lint-notebooks diffs the working tree, so it needs to be a repo. Not
 # `uv sync --locked`: a fresh render has no uv.lock, this call writes it.
 git init -q .

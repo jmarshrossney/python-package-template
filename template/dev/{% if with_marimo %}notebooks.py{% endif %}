@@ -103,11 +103,20 @@ def project() -> dict[str, Any]:
 
 
 def git(*args: str) -> list[str]:
-    """Return the output of a git command given `-z`, split at the NULs."""
-    out = subprocess.run(
-        ["git", *args], check=True, capture_output=True, text=True
-    ).stdout
-    return [line for line in out.split("\0") if line]
+    """Return the output of a git command given `-z`, split at the NULs.
+
+    Exits with git's own error if it fails, and says to run `git init` if the
+    project is not a git repository yet.
+    """
+    out = subprocess.run(["git", *args], capture_output=True, text=True)
+    if out.returncode:
+        if "not a git repository" in out.stderr:
+            fail(
+                "not a git repository: the notebook recipes find notebooks "
+                "through git, so run `git init` first"
+            )
+        fail(f"git {' '.join(args)} failed:\n{out.stderr.strip()}")
+    return [line for line in out.stdout.split("\0") if line]
 
 
 def all_notebooks() -> list[str]:
