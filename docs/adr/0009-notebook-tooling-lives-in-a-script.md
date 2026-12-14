@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted; renames the private recipes named in [ADR 0003](0003-notebooks-declare-their-own-environment.md) and [ADR 0006](0006-notebooks-are-found-by-content.md) |
+| **Status** | Accepted; renames the private recipes named in [ADR 0003](0003-notebooks-declare-their-own-environment.md) and [ADR 0006](0006-notebooks-are-found-by-content.md); since [ADR 0014](0014-changelog-lines-come-from-pull-request-descriptions.md) `dev/` exists in every project, holding `changelog.py`, and `notebooks.py` only with `with_marimo` |
 | **Date** | 2026-12-05 |
 
 ## Context

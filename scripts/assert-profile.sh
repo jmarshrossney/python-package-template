@@ -25,6 +25,15 @@ omits() {
 
 nb=notebooks/example.py
 
+# Every kind keeps a changelog, written from the pull requests' descriptions.
+has CHANGELOG.md
+has .github/pull_request_template.md
+contains .github/pull_request_template.md '^## Changelog$'
+contains .github/workflows/changelog.yml 'PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}'
+has dev/changelog.py
+contains pyproject.toml '"dev/"\]$'
+contains template.just '^changelog( |:)'
+
 # The justfile is a starter that imports the recipes the template maintains,
 # which keep the default.
 contains justfile "^import 'template\\.just'$"
@@ -47,7 +56,6 @@ case "$profile" in
         contains zensical.toml 'arithmatex'
         has "$nb"
         has dev/notebooks.py
-        contains pyproject.toml '"dev/"\]$'
         contains .gitignore '^notes/$'
         ;;
     minimal)
@@ -63,8 +71,7 @@ case "$profile" in
         lacks .github/workflows/docs.yml
         omits pyproject.toml 'zensical|mkdocstrings|marimo'
         lacks notebooks
-        lacks dev
-        omits pyproject.toml '"dev/"'
+        lacks dev/notebooks.py
         omits template.just 'marimo|notebook'
         omits .github/workflows/ci.yml 'canonical|notebooks'
         omits AGENTS.md 'marimo|zensical|docs/'

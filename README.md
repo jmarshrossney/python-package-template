@@ -92,8 +92,9 @@ Run it interactively when the template has added questions, so you are asked the
 Copier gives a default no way to tell an update from a fresh copy, so `--defaults` answers a new question as for a new project.
 For a project made before `with_docs`, `with_maths` and `with_marimo` existed, that means a software project loses its notebook recipes, notebook CI and KaTeX unless you pass `--data with_marimo=true --data with_maths=true`.
 
-Starter files are written by `copier copy` and never touched by `copier update`, so each project can rewrite or delete them: `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `.gitignore`, `zensical.toml`, `justfile`, `docs/index.md`, `docs/api.md`, the package's `__init__.py` and its test, and the example notebook.
+Starter files are written by `copier copy` and never touched by `copier update`, so each project can rewrite or delete them: `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `.gitignore`, `zensical.toml`, `justfile`, `docs/index.md`, `docs/api.md`, the package's `__init__.py` and its test, and the example notebook.
 Changes to a starter reach new projects only; see [ADR 0004](docs/adr/0004-starter-files-are-written-once.md), [ADR 0005](docs/adr/0005-config-that-projects-rewrite-is-a-starter.md) and [ADR 0012](docs/adr/0012-the-justfile-is-a-starter.md).
+A project made before v0.8.0 has no `CHANGELOG.md`; `just changelog` creates one.
 
 The generated `justfile` is a starter that imports `template.just`, where the recipes the template maintains live.
 A project adds its recipes to `justfile`, replaces a template recipe by defining one of the same name there, and adds a step before `docs` or `release` by redefining the `pre-docs` or `pre-release` hook.
@@ -111,6 +112,6 @@ A project adds its recipes to `justfile`, replaces a template recipe by defining
 | [mkdocstrings](https://mkdocstrings.github.io/) | API reference from docstrings (`with_docs`) | `zensical.toml` |
 | [marimo](https://marimo.io/) + [marimo-md-export](https://github.com/jmarshrossney/marimo-md-export) | Notebooks with inline script metadata, run against the working tree and exported into the docs | `notebooks/`, by default |
 | [pre-commit](https://pre-commit.com/) | uv-lock, ruff, pyright, [desphinx](https://github.com/jmarshrossney/desphinx) on commit | `.pre-commit-config.yaml` |
-| GitHub Actions | CI, Pages deploy, PyPI publish | `.github/workflows/` |
+| GitHub Actions | CI, Pages deploy, PyPI publish, the changelog check | `.github/workflows/` |
 
 

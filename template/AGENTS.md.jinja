@@ -13,6 +13,9 @@ Project-specific recipes go in `justfile`, which the template never updates.
 The recipes the template maintains are in `template.just`, which the justfile imports: `copier update` conflicts with edits to it.
 A recipe in `justfile` with the name of one in `template.just` replaces it, and then no longer receives template changes.{% if with_docs or release != 'none' %}
 To add a step without replacing a recipe, redefine its hook in `justfile`:{% if with_docs %} `pre-docs` runs before `docs`{% endif %}{% if with_docs and release != 'none' %}, and{% endif %}{% if release != 'none' %} `pre-release` runs before `release` tags{% endif %}.{% endif %}
+Never edit `CHANGELOG.md`: CI fails a pull request that does.
+Write its line in the `## Changelog` section of the pull request description instead: what changes for users, in one or two sentences, without links, or `none`; start it `Breaking: ` if they must act, and give the steps in the description.
+`just changelog` collects those lines into `CHANGELOG.md` on `main`{% if release != 'none' %} at release{% endif %}.
 Other tools add their own workflow file under `.github/workflows/` rather than jobs in `ci.yml`.
 A step the template's jobs need first, such as installing a system dependency, goes in a composite action at `.github/actions/setup/action.yml`, which every job{% if with_docs %}, the docs build included,{% endif %} runs after checkout if it exists.
 CI tests the Pythons named by the `Programming Language :: Python :: 3.x` classifiers in `pyproject.toml`: change them there, not in `ci.yml`.
