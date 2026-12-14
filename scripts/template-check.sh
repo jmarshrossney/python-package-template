@@ -141,6 +141,31 @@ if [ -d notebooks ]; then
         || { echo "error: notebooks.py paths found: $found" >&2; exit 1; }
 fi
 uv run just lint-check
+# A notebook source that drifted from the project's fails lint-check, and lint
+# copies the project's in: viresco's catena at v0.5.0 against v0.5.1 (#45).
+# Only sources are compared, so nothing resolves, and --no-sync keeps uv from
+# relocking.
+if [ -d notebooks ]; then
+    cp pyproject.toml pyproject.toml.orig
+    cp analysis/demo.py analysis/demo.py.orig
+    printf '\n[tool.uv.sources]\nukceh-catena = { git = "https://github.com/NERC-CEH/catena", rev = "v0.5.1" }\nlocal = { path = "../local" }\n' >> pyproject.toml
+    sed -i 's|^# ///$|#\n# [tool.uv.sources]\n# ukceh-catena = { git = "https://github.com/NERC-CEH/catena", rev = "v0.5.0" }\n# local = { path = "../../local" }\n# other = { git = "https://example.com/other", rev = "v1" }\n# ///|' analysis/demo.py
+    nbs=(uv run --quiet --script dev/notebooks.py)
+    if out=$(uv run --no-sync just lint-check 2>&1); then
+        echo "error: lint-check passed a notebook source that differs from the project's" >&2
+        exit 1
+    fi
+    grep -qx '  analysis/demo.py: ukceh-catena' <<< "$out" \
+        || { echo "error: lint-check did not name the drifted source alone: $out" >&2; exit 1; }
+    "${nbs[@]}" sources write
+    "${nbs[@]}" sources check
+    grep -qx '# ukceh-catena = { git = "https://github.com/NERC-CEH/catena", rev = "v0.5.1" }' analysis/demo.py \
+        || { echo "error: sources write did not copy the project's source" >&2; exit 1; }
+    grep -qx '# other = { git = "https://example.com/other", rev = "v1" }' analysis/demo.py
+    grep -qx '# local = { path = "../../local" }' analysis/demo.py
+    mv pyproject.toml.orig pyproject.toml
+    mv analysis/demo.py.orig analysis/demo.py
+fi
 # Only notebooks are exempt from ruff rules, by their own `# ruff: noqa`: a
 # helper beside one must still fail on a bare expression.
 if [ -d analysis ]; then

@@ -42,6 +42,7 @@ A marimo notebook is any `.py` file outside `src/`, `tests/` and `docs/` that de
 Each notebook's inline script metadata is its only dependency list, and names this package as a reader would install it.
 Run notebooks through the recipes (`just run-notebook <path>`, `just edit-notebook <path>`), which install this package from the working tree, with any extras the metadata asks of it, in place of the copy the metadata names.
 The environment holds nothing else, so a dependency missing from the metadata fails there too.
+A notebook's `[tool.uv.sources]` entry for a package that `pyproject.toml` also sources must equal the project's, or the two URLs conflict: `just lint` copies the project's in, and `just lint-check` fails on a difference.
 `python <notebook>` ignores the metadata, and `uv run <notebook>` ignores the working tree.
 {%- if with_docs %}
 A notebook with a docs page declares it in its script metadata, as `output` under `[tool.marimo-md-export]`: a path under `docs/`, from the project root, which `just docs-notebooks` writes to.

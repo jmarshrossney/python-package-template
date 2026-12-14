@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["packaging>=24.0"]
 # ///
-"""Find, create, run, export and pin this project's marimo notebooks.
+"""Find, create, run, export and pin this project's marimo notebooks, and sync sources.
 
 The justfile's notebook recipes are thin wrappers around the subcommands here.
 Run it with `uv run --script dev/notebooks.py`, so that `packaging` comes from
@@ -15,6 +15,7 @@ anything ignored, so a git repository is required.
 """
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -96,10 +97,21 @@ def fail(message: str) -> NoReturn:
     sys.exit(message)
 
 
+def pyproject() -> dict[str, Any]:
+    """Return `pyproject.toml`, parsed."""
+    with open("pyproject.toml", "rb") as f:
+        return tomllib.load(f)
+
+
 def project() -> dict[str, Any]:
     """Return the `[project]` table of `pyproject.toml`."""
-    with open("pyproject.toml", "rb") as f:
-        return tomllib.load(f)["project"]
+    return pyproject()["project"]
+
+
+def uv_sources(table: dict[str, Any]) -> dict[str, tuple[str, Any]]:
+    """Return the `[tool.uv.sources]` of a parsed TOML table, by canonical name."""
+    sources = table.get("tool", {}).get("uv", {}).get("sources", {})
+    return {canonicalize_name(name): (name, entry) for name, entry in sources.items()}
 
 
 def git(*args: str) -> list[str]:
@@ -243,13 +255,7 @@ def run(
     """
     meta = metadata(notebook)
     own = canonicalize_name(project()["name"])
-    sources = {
-        canonicalize_name(name): source
-        for name, source in meta.get("tool", {})
-        .get("uv", {})
-        .get("sources", {})
-        .items()
-    }
+    sources = {name: source for name, (_, source) in uv_sources(meta).items()}
     extras: set[str] = set()
     options = []
     for dep in meta.get("dependencies", []):
@@ -469,6 +475,85 @@ def pins(mode: str, version: str, repo: str) -> None:
             Path(path).write_text(text, encoding="utf-8")
 
 
+def inline(value: Any) -> str:
+    """Return `value` as an inline TOML value, on one line."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int | float):
+        return str(value)
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, list):
+        return "[" + ", ".join(inline(v) for v in value) + "]"
+    if isinstance(value, dict):
+        return "{ " + ", ".join(f"{k} = {inline(v)}" for k, v in value.items()) + " }"
+    fail(f"cannot write {value!r} as TOML")
+
+
+def has_path(entry: Any) -> bool:
+    """Return whether a `[tool.uv.sources]` entry is, or includes, a path source."""
+    entries = entry if isinstance(entry, list) else [entry]
+    return any(isinstance(e, dict) and "path" in e for e in entries)
+
+
+def sources(mode: str) -> None:
+    """Check, or make, notebook sources equal to the project's.
+
+    Where a notebook's `[tool.uv.sources]` names a package that the project's
+    also names, the entries must be equal: `run` installs the working tree with
+    the project's sources and carries over the notebook's, and uv refuses two
+    URLs for one package. A path source is skipped, since a notebook's is
+    relative to the notebook and the project's to the root. With `check`, exits
+    naming every notebook and package that differ; with `write`, copies the
+    project's entry over the notebook's, which must be on one line.
+    """
+    ours = {
+        name: entry
+        for name, entry in uv_sources(pyproject()).items()
+        if not has_path(entry[1])
+    }
+    stale = []
+    for path in all_notebooks():
+        theirs = uv_sources(metadata(path))
+        names = [
+            name
+            for key, (name, entry) in theirs.items()
+            if key in ours and not has_path(entry) and entry != ours[key][1]
+        ]
+        if not names:
+            continue
+        if mode == "check":
+            stale.append(f"  {path}: {', '.join(names)}")
+            continue
+        text = Path(path).read_text(encoding="utf-8")
+        block = METADATA.search(text)
+        assert block is not None
+        content = block["content"]
+        for name in names:
+            line = re.compile(rf"(?m)^# {re.escape(name)}\s*=.*$")
+            if len(line.findall(content)) != 1:
+                fail(f"{path}: cannot find [tool.uv.sources] {name} on one line")
+            entry = ours[canonicalize_name(name)][1]
+            new = f"# {name} = {inline(entry)}"
+            content = line.sub(lambda _, new=new: new, content)
+        Path(path).write_text(
+            text[: block.start("content")] + content + text[block.end("content") :],
+            encoding="utf-8",
+        )
+        if any(
+            uv_sources(metadata(path))[canonicalize_name(n)][1]
+            != ours[canonicalize_name(n)][1]
+            for n in names
+        ):
+            fail(f"{path}: rewrote [tool.uv.sources], but it still differs")
+        print(f"{path}: copied the project's source for {', '.join(names)}")
+    if stale:
+        fail(
+            "notebook [tool.uv.sources] differ from the project's (run `just lint`, "
+            "which copies the project's in):\n" + "\n".join(stale)
+        )
+
+
 def main() -> None:
     """Parse the command line and dispatch to a subcommand."""
     parser = argparse.ArgumentParser(description="Manage marimo notebooks.")
@@ -501,6 +586,10 @@ def main() -> None:
     p.add_argument("mode", choices=["check", "write"])
     p.add_argument("version")
     p.add_argument("--repo", required=True, help="OWNER/NAME")
+    p = sub.add_parser(
+        "sources", help="check or copy the project's [tool.uv.sources] into notebooks"
+    )
+    p.add_argument("mode", choices=["check", "write"])
 
     args = parser.parse_args()
     match args.subcommand:
@@ -519,6 +608,8 @@ def main() -> None:
             export(args.paths)
         case "pins":
             pins(args.mode, args.version, args.repo)
+        case "sources":
+            sources(args.mode)
 
 
 if __name__ == "__main__":

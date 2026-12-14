@@ -14,11 +14,14 @@ _: lint typecheck test{% if with_docs %} docs{% endif %}
 
 # `marimo check --fix` can strand an import, so it runs before `ruff check --fix`
 # removes it. It is given only the notebooks: it fails on any other `.py` file.
+# A notebook's `[tool.uv.sources]` entry for a package the project also sources
+# is copied from the project's, or the two conflict when the notebook runs.
 [doc('Format and lint, fixing what can be fixed')]
 [group('check')]
 [script]
 lint:
   nbs=$(uv run --quiet --script dev/notebooks.py paths)
+  uv run --quiet --script dev/notebooks.py sources write
   ruff format
   [[ -z $nbs ]] || marimo check --fix $nbs
   ruff check --fix
@@ -29,6 +32,7 @@ lint:
 [script]
 lint-check:
   nbs=$(uv run --quiet --script dev/notebooks.py paths)
+  uv run --quiet --script dev/notebooks.py sources check
   ruff format --check
   ruff check
   [[ -z $nbs ]] || marimo check --strict $nbs
