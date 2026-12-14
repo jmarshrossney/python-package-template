@@ -23,6 +23,13 @@ Consider installing [`pre-commit`](https://pre-commit.com/) so that the hooks in
 uv tool install pre-commit
 pre-commit install
 ```
+
+## Pull requests
+
+Fill in the `## Changelog` section of the description: one line saying what changes for users, in one or two sentences and without links, or `none`.
+Start it `Breaking: ` if users must act, and give the steps in the description, which the line will link to.
+CI checks the format, and fails a pull request that edits `CHANGELOG.md`: the maintainer collects the lines into it at release.
+Below it, the `## AI use` section says which parts were written or reviewed by AI, and which tools were used, or `none`; CI checks only that it is there.
 {%- if with_marimo %}
 
 ## Notebooks
@@ -31,6 +38,7 @@ A [marimo](https://marimo.io/) notebook is any `.py` file outside `src/`, `tests
 Create one with `just new-notebook <path>`, or start it by hand, below its script metadata, with `# ruff: noqa: B018, E501, F841, RUF001, RUF003, RUF100`; `pyproject.toml` explains why.
 Each lists its own dependencies, this package included, in its inline script metadata.
 Edit one with `just edit-notebook notebooks/<path>.py`, or run it as a script with `just run-notebook notebooks/<path>.py`; both install this package from your working tree rather than the published copy the metadata names.
+Where a notebook's metadata sources a package that `pyproject.toml` also sources, under `[tool.uv.sources]`, the two entries must match; `just lint` copies the project's in.
 {%- endif %}
 {%- if with_docs %}
 
@@ -58,10 +66,10 @@ Every PR merges to `main`; a release is a tag on it, made by the maintainer only
 Nothing is published to PyPI; users install a tag from GitHub.
 {%- endif %}
 
-1. `uv version --bump rc` (`0.2.0.dev1` → `0.2.0rc1`, `0.2.0rc1` → `0.2.0rc2`), or `--bump stable` for a full release, {% if release == 'github' and with_marimo %}then `just pin-notebooks` to move every notebook's tag to that version, {% endif %}and commit it to `main`.
-2. `just release`, which refuses a dev version, a dirty tree, {% if release == 'github' and with_marimo %}an unpinned notebook, {% endif %}a `main` that differs from `origin/main`, or runtime dependencies or extras the release cannot name (`just check-release-deps`): {% if release == 'pypi' %}any git, url or path source, since the wheel omits `[tool.uv.sources]`, and for a stable version a pre-release specifier{% else %}a path source or a git source following a branch, and for a stable version a pre-release specifier or a git source pinned to a commit or a pre-release tag{% endif %}.
-   It creates the GitHub release with notes generated from the PRs merged since the previous release; edit them on GitHub to add anything, such as upgrade steps, that a PR title cannot say.
-   For a stable release after pre-releases, check the notes cover everything since the last stable release, and if not, regenerate them on the release's edit page with that tag as the previous one.
+1. `uv version --bump rc` (`0.2.0.dev1` → `0.2.0rc1`, `0.2.0rc1` → `0.2.0rc2`), or `--bump stable` for a full release, {% if with_marimo %}then `just pin-notebooks` to {% if release == 'pypi' %}raise every notebook's floor on this package to that version's major.minor{% else %}move every notebook's tag to that version{% endif %}, {% endif %}then `just changelog`, and commit them to `main`.
+   `just changelog` adds the `## Changelog` line of every merged pull request not yet in `CHANGELOG.md`, under the version without its pre-release suffix, so `0.2.0rc1` and `0.2.0` share one section, `## 0.2.0`.
+2. `just release`, which refuses a dev version, a dirty tree, {% if with_marimo %}an unpinned notebook, {% endif %}a `main` that differs from `origin/main`, or runtime dependencies or extras the release cannot name (`just check-release-deps`): {% if release == 'pypi' %}any git, url or path source, since the wheel omits `[tool.uv.sources]`, and for a stable version a pre-release specifier{% else %}a path source or a git source following a branch, and for a stable version a pre-release specifier or a git source pinned to a commit or a pre-release tag{% endif %}.
+   It also refuses a version without its section in a committed `CHANGELOG.md`, and creates the GitHub release with that section as its notes.
 3. After a full release, `uv version --bump minor --bump dev` and commit, so a git install of `main` does not report the released version.
    After a pre-release, `main` keeps reporting the rc version until the next bump; that is accepted.
 

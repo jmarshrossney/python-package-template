@@ -14,11 +14,14 @@ _: lint typecheck test{% if with_docs %} docs{% endif %}
 
 # `marimo check --fix` can strand an import, so it runs before `ruff check --fix`
 # removes it. It is given only the notebooks: it fails on any other `.py` file.
+# A notebook's `[tool.uv.sources]` entry for a package the project also sources
+# is copied from the project's, or the two conflict when the notebook runs.
 [doc('Format and lint, fixing what can be fixed')]
 [group('check')]
 [script]
 lint:
   nbs=$(uv run --quiet --script dev/notebooks.py paths)
+  uv run --quiet --script dev/notebooks.py sources write
   ruff format
   [[ -z $nbs ]] || marimo check --fix $nbs
   ruff check --fix
@@ -29,6 +32,7 @@ lint:
 [script]
 lint-check:
   nbs=$(uv run --quiet --script dev/notebooks.py paths)
+  uv run --quiet --script dev/notebooks.py sources check
   ruff format --check
   ruff check
   [[ -z $nbs ]] || marimo check --strict $nbs
@@ -154,6 +158,20 @@ bump:
   uv build --force-pep517 --wheel --out-dir "$out" >/dev/null \
     || { echo "uv_build>=$floor is not installable; it may be newer than the exclude-newer cutoff" >&2; exit 1; }
   git --no-pager diff --stat
+
+# Each pull request's description carries one line for CHANGELOG.md, which CI
+# checks and which no pull request may write itself.
+{%- if kind == 'research' %}
+[doc("Add merged pull requests' changelog lines to CHANGELOG.md, under today's date")]
+[group('maintain')]
+changelog:
+  uv run --quiet --script dev/changelog.py add --date
+{%- else %}
+[doc("Add merged pull requests' changelog lines to CHANGELOG.md, under the version")]
+[group('{{ 'maintain' if release == 'none' else 'release' }}')]
+changelog version="":
+  uv run --quiet --script dev/changelog.py add --version "${1:-$(uv version --short)}"
+{%- endif %}
 {%- if release != 'none' %}
 
 # Tag and publish a release
@@ -162,16 +180,22 @@ bump:
 release: _on-pushed-main pre-release
   v=$(uv version --short)
   [[ $v != *dev* ]] || { echo "refusing to release dev version $v" >&2; exit 1; }
-{%- if release == 'github' and with_marimo %}
-  stale=$(uv run --quiet --script dev/notebooks.py pins check "$v" --repo {{ github_owner }}/{{ repo_name }})
-  [[ -z $stale ]] || { echo "notebooks not pinned to v$v (run \`just pin-notebooks\` and commit):" $stale >&2; exit 1; }
+{%- if with_marimo %}
+  stale=$(uv run --quiet --script dev/notebooks.py pins check "$v" --release {{ release }} --repo {{ github_owner }}/{{ repo_name }})
+  [[ -z $stale ]] || { echo "notebooks not pinned to {% if release == 'pypi' %}a floor at{% else %}the tag of{% endif %} $v (run \`just pin-notebooks\` and commit):" $stale >&2; exit 1; }
 {%- endif %}
   just check-release-deps
+  # A pre-release's notes are the section of the version it leads to.
+  git ls-files --error-unmatch CHANGELOG.md >/dev/null 2>&1 \
+    || { echo "CHANGELOG.md is not committed: run \`just changelog $v\` on main and commit it" >&2; exit 1; }
+  notes=$(mktemp)
+  trap 'rm -f "$notes"' EXIT
+  uv run --quiet --script dev/changelog.py notes "$v" > "$notes"
   pre=
   [[ ! $v =~ (a|b|rc)[0-9]+$ ]] || pre=--prerelease
   git tag -a "v$v" -m "v$v"
   git push origin "v$v"
-  gh release create "v$v" --verify-tag --generate-notes $pre
+  gh release create "v$v" --verify-tag --notes-file "$notes" $pre
 
 # Runs before `release` tags: redefine it in the justfile to add a check.
 [private]
@@ -302,12 +326,12 @@ check-release-deps:
       errors = dict.fromkeys(errors)
       sys.exit(f"v{project['version']} cannot depend on these:\n" + "\n".join(errors))
 {%- endif %}
-{%- if release == 'github' and with_marimo %}
+{%- if release != 'none' and with_marimo %}
 
-# Pin notebooks to this version's tag
+# {% if release == 'pypi' %}Raise notebooks' floor on this package to this version{% else %}Pin notebooks to this version's tag{% endif %}
 [group('release')]
 pin-notebooks:
-  @uv run --quiet --script dev/notebooks.py pins write "$(uv version --short)" --repo {{ github_owner }}/{{ repo_name }}
+  @uv run --quiet --script dev/notebooks.py pins write "$(uv version --short)" --release {{ release }} --repo {{ github_owner }}/{{ repo_name }}
   @git --no-pager diff --stat
 {%- endif %}
 {%- if release == 'pypi' %}

@@ -11,8 +11,8 @@ The generated project lives under `template/`; there is no package to lint or te
 - Watch for accidental `{{` in suffixed files, especially LaTeX in Markdown.
 - For feature-dependent files, put the condition in the filename so an empty rendered name omits the file.
   Prefer this to `_exclude`.
-- Starter files, which each project rewrites or deletes (README, AGENTS.md, CONTRIBUTING.md, `.gitignore`, `zensical.toml`, the justfile, the docs landing page, the placeholders), are written by `copy` and never by `update`: they are the operation-conditioned entries in `_exclude` in `copier.yml`.
-  Changes to them reach new projects only. See [ADR 0004](docs/adr/0004-starter-files-are-written-once.md), [ADR 0005](docs/adr/0005-config-that-projects-rewrite-is-a-starter.md) and [ADR 0012](docs/adr/0012-the-justfile-is-a-starter.md) before adding or removing one.
+- Starter files, which each project rewrites or deletes (README, AGENTS.md, CONTRIBUTING.md, CHANGELOG.md, `.gitignore`, `zensical.toml`, the justfile, the docs landing page, the placeholders), are written by `copy` and never by `update`: they are the operation-conditioned entries in `_exclude` in `copier.yml`.
+  Changes to them reach new projects only. See [ADR 0004](docs/adr/0004-starter-files-are-written-once.md), [ADR 0005](docs/adr/0005-config-that-projects-rewrite-is-a-starter.md), [ADR 0012](docs/adr/0012-the-justfile-is-a-starter.md) and [ADR 0014](docs/adr/0014-changelog-lines-come-from-pull-request-descriptions.md) before adding or removing one.
 
 ## Verification
 
@@ -68,7 +68,8 @@ The scratch project is kept for inspection; `scripts/template-update-check.sh` e
 ## Dependency Maintenance
 
 There is no dependency bot, deliberately; see [ADR 0001](docs/adr/0001-dependency-floors-cutoff-and-canary.md).
-Leave the `[dependency-groups]` floors alone unless you need a feature, and never raise one above the version that existed a week ago.
+`[dependency-groups]` names packages bare, with a floor only where a file the template maintains needs a feature, and a comment saying which; see [ADR 0015](docs/adr/0015-floors-only-where-a-maintained-file-needs-a-feature.md).
+Never raise a floor above the version that existed a week ago.
 
 What does go stale is short, and none of it is weekly:
 
@@ -84,6 +85,7 @@ What does go stale is short, and none of it is weekly:
 ```sh
 just bump              # updates the revs, re-pins uv, verifies the full and minimal variants
 git commit -am "Bump pinned tool versions"
+just changelog X.Y.Z   # on main, after the last merge; then commit CHANGELOG.md
 just release X.Y.Z     # tags, pushes and creates the GitHub release; nothing reaches users until this runs
 ```
 
@@ -97,11 +99,18 @@ See [ADR 0002](docs/adr/0002-uv-build-range-follows-installed-uv.md).
 Copier resolves `gh:` shorthand to the latest PEP 440 git tag, not the default branch.
 Template changes are invisible to users until a new tag exists.
 
-`just release X.Y.Z [NOTES.md]` also creates the GitHub release: GitHub lists the PRs merged since the previous tag, below the contents of `NOTES.md` if given.
-Put there what an existing project must do by hand after `copier update`, which a list of PR titles cannot say.
-
 The template version is unrelated to the generated project's starting version.
 Bump the minor when questions are added, renamed, or removed because `copier update` replays those questions and a rename is breaking.
+
+## Changelog
+
+Never edit the root `CHANGELOG.md`: CI fails a PR that does.
+Write the line in the `## Changelog` section of the PR description instead, as `.github/pull_request_template.md` says: one line of at most two sentences, no link, or `none`.
+`just changelog X.Y.Z` collects those lines on `main` at release, each linked to its PR, and `just release X.Y.Z` refuses a version without its section and uses that section as the GitHub release notes.
+What an existing project must do by hand after `copier update` goes in the PR description, which the line links to, and the line starts `Breaking:`.
+The `## AI use` section after it says which parts AI wrote or reviewed; CI requires it but does not read it.
+The same script, `template/dev/changelog.py`, does all of this here and in generated projects; see [ADR 0014](docs/adr/0014-changelog-lines-come-from-pull-request-descriptions.md).
+`template/CHANGELOG.md` is the generated project's starter, a template file like any other.
 
 ## Decisions
 

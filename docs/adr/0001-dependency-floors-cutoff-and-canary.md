@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Accepted; decision 1 amended by [ADR 0015](0015-floors-only-where-a-maintained-file-needs-a-feature.md) |
 | **Date** | 2026-09-18, recorded 2026-11-19 |
 | **Discussion** | Commit `c0844c4` |
 

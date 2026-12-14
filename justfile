@@ -38,7 +38,12 @@ version:
     echo "$tag"
     [ "$n" -eq 0 ] || echo "HEAD is $n commit(s) past $tag, unreleased"
 
-# Tag a release, push it, and create its GitHub release, with NOTES.md above the generated notes if given.
+# Add merged PRs' changelog lines to CHANGELOG.md, under the version. Run on main, then commit.
 [group('release')]
-release version notes="":
-    @scripts/release.sh {{ version }} {{ notes }}
+changelog version:
+    @uv run --quiet --script template/dev/changelog.py add --version {{ version }}
+
+# Tag a release, push it, and create its GitHub release from its CHANGELOG.md section.
+[group('release')]
+release version:
+    @scripts/release.sh {{ version }}

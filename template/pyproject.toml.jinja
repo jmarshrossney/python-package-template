@@ -38,7 +38,9 @@ Repository = "https://github.com/{{ github_owner }}/{{ repo_name }}"
 Documentation = "https://{{ github_owner|lower }}.github.io/{{ repo_name }}"
 {%- endif %}
 
-# Floors, not pins: raise one only for a feature you need, never past `exclude-newer`.
+# uv.lock holds the versions, and `uv lock --upgrade` moves them. A floor is
+# set only where a file the template maintains needs a feature, and says which;
+# add your own the same way, never past `exclude-newer`.
 [dependency-groups]
 dev = [
 {%- if with_marimo %}
@@ -46,10 +48,11 @@ dev = [
     # `marimo check --fix` deletes the bare `return` ending a cell, as ruff does.
     "marimo>=0.26.0",
 {%- endif %}
-    "pre-commit>=4.6.1",
-    "pyright>=1.1.411",
-    "ruff>=0.16.1",
-    "rust-just>=1.57.0",
+    "pre-commit",
+    "pyright",
+    "ruff",
+    # template.just uses `[default]` and `[arg(pattern=...)]`.
+    "rust-just>=1.45.0",
 {%- if with_docs %}
     {include-group = "docs"},
 {%- endif %}
@@ -57,13 +60,14 @@ dev = [
 ]
 {%- if with_docs %}
 docs = [
-    "mkdocstrings-python>=2.0.5",
-    "zensical>=0.0.52",
+    "mkdocstrings-python",
+    "zensical",
 ]
 {%- endif %}
 test = [
-    "pytest>=9.1.1",
-    "pytest-cov>=7.1.0",
+    # Reads its configuration from `[tool.pytest]` below.
+    "pytest>=9.0.0",
+    "pytest-cov",
 ]
 
 # The import name, which uv_build would otherwise derive from `name`.
@@ -76,7 +80,7 @@ testpaths = ["tests"]
 [tool.pyright]
 venvPath = "."
 venv = ".venv"
-include = ["src/", "tests/"{% if with_marimo %}, "dev/"{% endif %}]
+include = ["src/", "tests/", "dev/"]
 
 [tool.ruff]
 line-length = 88

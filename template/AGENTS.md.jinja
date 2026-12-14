@@ -13,6 +13,11 @@ Project-specific recipes go in `justfile`, which the template never updates.
 The recipes the template maintains are in `template.just`, which the justfile imports: `copier update` conflicts with edits to it.
 A recipe in `justfile` with the name of one in `template.just` replaces it, and then no longer receives template changes.{% if with_docs or release != 'none' %}
 To add a step without replacing a recipe, redefine its hook in `justfile`:{% if with_docs %} `pre-docs` runs before `docs`{% endif %}{% if with_docs and release != 'none' %}, and{% endif %}{% if release != 'none' %} `pre-release` runs before `release` tags{% endif %}.{% endif %}
+Never edit `CHANGELOG.md`: CI fails a pull request that does.
+Write its line in the `## Changelog` section of the pull request description instead: what changes for users, in one or two sentences, without links, or `none`; start it `Breaking: ` if they must act, and give the steps in the description.
+`just changelog` collects those lines into `CHANGELOG.md` on `main`{% if release != 'none' %} at release{% endif %}.
+Fill in the `## AI use` section below it too, saying which parts AI wrote or reviewed; CI requires the section.
+`.github/pull_request_template.md` provides both, and the template maintains it; put other pull request templates in `.github/PULL_REQUEST_TEMPLATE/`, each with both sections.
 Other tools add their own workflow file under `.github/workflows/` rather than jobs in `ci.yml`.
 A step the template's jobs need first, such as installing a system dependency, goes in a composite action at `.github/actions/setup/action.yml`, which every job{% if with_docs %}, the docs build included,{% endif %} runs after checkout if it exists.
 CI tests the Pythons named by the `Programming Language :: Python :: 3.x` classifiers in `pyproject.toml`: change them there, not in `ci.yml`.
@@ -36,9 +41,10 @@ Write a git source's tag as `rev =`, not `tag =`, which uv lowers to a URL that 
 
 A marimo notebook is any `.py` file outside `src/`, `tests/` and `docs/` that defines `app = marimo.App(`; the recipes find them by that line, so notebooks can live in any directory, with helper modules and data beside them.
 `notebooks/` is only the default.
-Each notebook's inline script metadata is its only dependency list, and names this package as a reader would install it.
+Each notebook's inline script metadata is its only dependency list, and names this package as a reader would install it{% if release == 'pypi' %}, with a floor that `just pin-notebooks` raises to each release, since the notebook is tested only against the working tree{% elif release == 'github' %}, at the tag that `just pin-notebooks` moves to each release{% endif %}.
 Run notebooks through the recipes (`just run-notebook <path>`, `just edit-notebook <path>`), which install this package from the working tree, with any extras the metadata asks of it, in place of the copy the metadata names.
 The environment holds nothing else, so a dependency missing from the metadata fails there too.
+A notebook's `[tool.uv.sources]` entry for a package that `pyproject.toml` also sources must equal the project's, or the two URLs conflict: `just lint` copies the project's in, and `just lint-check` fails on a difference.
 `python <notebook>` ignores the metadata, and `uv run <notebook>` ignores the working tree.
 {%- if with_docs %}
 A notebook with a docs page declares it in its script metadata, as `output` under `[tool.marimo-md-export]`: a path under `docs/`, from the project root, which `just docs-notebooks` writes to.

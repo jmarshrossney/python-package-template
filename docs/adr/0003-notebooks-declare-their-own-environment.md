@@ -62,7 +62,7 @@ Its `--sandbox` flag renders the metadata's copy instead, which is the reader's 
 ## Consequences
 
 - A published `release: pypi` floor can go stale unnoticed: the working tree always satisfies the notebook, so only a reader running a downloaded copy after a release finds out.
-  Tracked in [#12](https://github.com/jmarshrossney/python-package-template/issues/12).
+  Since v0.8.0 ([#12](https://github.com/jmarshrossney/python-package-template/issues/12)) `just pin-notebooks` raises the floor to each release's major.minor, as it moves the tag for `release: github`, and `just release` refuses a notebook whose floor is lower.
 - `[tool.uv.sources]` inside a notebook's metadata is carried over as direct-URL requirements, except the package's own; index and workspace sources, and lists of sources, are refused ([#30](https://github.com/jmarshrossney/python-package-template/issues/30)).
   Until then sources were dropped, so a dependency not on PyPI could not resolve.
 - molab cannot install from git, so only `release: pypi` notebooks open there.

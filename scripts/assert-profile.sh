@@ -25,6 +25,17 @@ omits() {
 
 nb=notebooks/example.py
 
+# Every kind keeps a changelog, written from the pull requests' descriptions.
+has CHANGELOG.md
+has .github/pull_request_template.md
+contains .github/pull_request_template.md '^## Changelog$'
+contains .github/pull_request_template.md '^## AI use$'
+contains .github/workflows/changelog.yml 'uv run --quiet --script dev/changelog.py check'
+contains .github/workflows/changelog.yml 'PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}'
+has dev/changelog.py
+contains pyproject.toml '"dev/"\]$'
+contains template.just '^changelog( |:)'
+
 # The justfile is a starter that imports the recipes the template maintains,
 # which keep the default.
 contains justfile "^import 'template\\.just'$"
@@ -47,7 +58,6 @@ case "$profile" in
         contains zensical.toml 'arithmatex'
         has "$nb"
         has dev/notebooks.py
-        contains pyproject.toml '"dev/"\]$'
         contains .gitignore '^notes/$'
         ;;
     minimal)
@@ -63,8 +73,7 @@ case "$profile" in
         lacks .github/workflows/docs.yml
         omits pyproject.toml 'zensical|mkdocstrings|marimo'
         lacks notebooks
-        lacks dev
-        omits pyproject.toml '"dev/"'
+        lacks dev/notebooks.py
         omits template.just 'marimo|notebook'
         omits .github/workflows/ci.yml 'canonical|notebooks'
         omits AGENTS.md 'marimo|zensical|docs/'
@@ -109,7 +118,10 @@ case "$profile" in
         ;;
     research) contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-pkg",$' ;;
 esac
-[ "$profile" = github ] || omits template.just 'pin-notebooks'
+case "$profile" in
+    full | github) contains template.just '^pin-notebooks:' ;;
+    *) omits template.just 'pin-notebooks' ;;
+esac
 # Every profile with notebooks has docs, so the example declares its page.
 [ ! -e "$nb" ] || contains "$nb" '^# output = "docs/notebooks/example\.md"$'
 
