@@ -180,9 +180,9 @@ changelog version="":
 release: _on-pushed-main pre-release
   v=$(uv version --short)
   [[ $v != *dev* ]] || { echo "refusing to release dev version $v" >&2; exit 1; }
-{%- if release == 'github' and with_marimo %}
-  stale=$(uv run --quiet --script dev/notebooks.py pins check "$v" --repo {{ github_owner }}/{{ repo_name }})
-  [[ -z $stale ]] || { echo "notebooks not pinned to v$v (run \`just pin-notebooks\` and commit):" $stale >&2; exit 1; }
+{%- if with_marimo %}
+  stale=$(uv run --quiet --script dev/notebooks.py pins check "$v" --release {{ release }} --repo {{ github_owner }}/{{ repo_name }})
+  [[ -z $stale ]] || { echo "notebooks not pinned to {% if release == 'pypi' %}a floor at{% else %}the tag of{% endif %} $v (run \`just pin-notebooks\` and commit):" $stale >&2; exit 1; }
 {%- endif %}
   just check-release-deps
   # A pre-release's notes are the section of the version it leads to.
@@ -326,12 +326,12 @@ check-release-deps:
       errors = dict.fromkeys(errors)
       sys.exit(f"v{project['version']} cannot depend on these:\n" + "\n".join(errors))
 {%- endif %}
-{%- if release == 'github' and with_marimo %}
+{%- if release != 'none' and with_marimo %}
 
-# Pin notebooks to this version's tag
+# {% if release == 'pypi' %}Raise notebooks' floor on this package to this version{% else %}Pin notebooks to this version's tag{% endif %}
 [group('release')]
 pin-notebooks:
-  @uv run --quiet --script dev/notebooks.py pins write "$(uv version --short)" --repo {{ github_owner }}/{{ repo_name }}
+  @uv run --quiet --script dev/notebooks.py pins write "$(uv version --short)" --release {{ release }} --repo {{ github_owner }}/{{ repo_name }}
   @git --no-pager diff --stat
 {%- endif %}
 {%- if release == 'pypi' %}

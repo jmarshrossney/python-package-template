@@ -513,8 +513,8 @@ uv run --isolated --no-project --with dist/*.whl python -c "import $pkg"
 # Pins find the project's dependency by name, so a URL under another owner and
 # a bare name are caught as well as a stale tag; extras and a marker survive,
 # and only the script metadata is touched, never a link in the notebook body.
-if grep -q '^pin-notebooks:' template.just; then
-    pins=(uv run --quiet --script dev/notebooks.py pins --repo someone-else/demo-repo)
+if grep -qx 'release: github' .copier-answers.yml; then
+    pins=(uv run --quiet --script dev/notebooks.py pins --release github --repo someone-else/demo-repo)
     url=git+https://github.com/someone-else/demo-repo@v9.9.9
     sed -i.bak -E 's#"demo-pkg @ [^"]*"#"demo-pkg @ git+https://github.com/Old-Owner/demo-repo.git"#' analysis/demo.py
     sed -i.bak -E "s#\"demo-pkg @ [^\"]*\"#\"demo-pkg[x] ; python_version >= '3.12'\"#" analysis/other.py
@@ -529,6 +529,23 @@ if grep -q '^pin-notebooks:' template.just; then
     grep -q "\"demo-pkg @ $url\"" analysis/demo.py
     grep -q "\"demo-pkg\[x\] @ $url ; python_version >= '3.12'\"" analysis/other.py
     grep -q '^# see "https://github.com/someone-else/demo-repo"$' analysis/demo.py
+    git checkout -- analysis/demo.py analysis/other.py notebooks/example.py
+fi
+# For PyPI the pin is a floor at the release's major.minor (#12): the notebooks
+# are tested against the working tree only, so may use anything in it.
+if grep -qx 'release: pypi' .copier-answers.yml; then
+    pins=(uv run --quiet --script dev/notebooks.py pins --release pypi --repo someone-else/demo-pkg)
+    [ -z "$("${pins[@]}" check 0.1.0)" ] \
+        || { echo "error: pins check flagged a fresh render's floors" >&2; exit 1; }
+    sed -i.bak -E "s#\"demo-pkg>=0\.1\"#\"demo-pkg[x]>=0.1 ; python_version >= '3.12'\"#" analysis/other.py
+    rm analysis/other.py.bak
+    [ "$("${pins[@]}" check 0.3.0rc1)" = "$(printf 'analysis/demo.py\nanalysis/other.py\nnotebooks/example.py')" ] \
+        || { echo "error: pins check missed a stale floor" >&2; exit 1; }
+    "${pins[@]}" write 0.3.0rc1
+    [ -z "$("${pins[@]}" check 0.3.0)" ] \
+        || { echo "error: pins write left a stale floor" >&2; exit 1; }
+    grep -q '"demo-pkg>=0.3"' notebooks/example.py
+    grep -q "\"demo-pkg\[x\]>=0.3 ; python_version >= '3.12'\"" analysis/other.py
     git checkout -- analysis/demo.py analysis/other.py notebooks/example.py
 fi
 # Last, because it rewrites pins and relocks. Cutoff lifted as in CI.

@@ -39,7 +39,7 @@ Write a git source's tag as `rev =`, not `tag =`, which uv lowers to a URL that 
 
 A marimo notebook is any `.py` file outside `src/`, `tests/` and `docs/` that defines `app = marimo.App(`; the recipes find them by that line, so notebooks can live in any directory, with helper modules and data beside them.
 `notebooks/` is only the default.
-Each notebook's inline script metadata is its only dependency list, and names this package as a reader would install it.
+Each notebook's inline script metadata is its only dependency list, and names this package as a reader would install it{% if release == 'pypi' %}, with a floor that `just pin-notebooks` raises to each release, since the notebook is tested only against the working tree{% elif release == 'github' %}, at the tag that `just pin-notebooks` moves to each release{% endif %}.
 Run notebooks through the recipes (`just run-notebook <path>`, `just edit-notebook <path>`), which install this package from the working tree, with any extras the metadata asks of it, in place of the copy the metadata names.
 The environment holds nothing else, so a dependency missing from the metadata fails there too.
 A notebook's `[tool.uv.sources]` entry for a package that `pyproject.toml` also sources must equal the project's, or the two URLs conflict: `just lint` copies the project's in, and `just lint-check` fails on a difference.

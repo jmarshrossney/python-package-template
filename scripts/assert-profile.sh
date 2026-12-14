@@ -116,7 +116,10 @@ case "$profile" in
         ;;
     research) contains "$nb" '^#     "demo-pkg @ git\+https://github\.com/someone-else/demo-pkg",$' ;;
 esac
-[ "$profile" = github ] || omits template.just 'pin-notebooks'
+case "$profile" in
+    full | github) contains template.just '^pin-notebooks:' ;;
+    *) omits template.just 'pin-notebooks' ;;
+esac
 # Every profile with notebooks has docs, so the example declares its page.
 [ ! -e "$nb" ] || contains "$nb" '^# output = "docs/notebooks/example\.md"$'
 

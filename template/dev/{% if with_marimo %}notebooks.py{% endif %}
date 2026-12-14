@@ -433,18 +433,22 @@ def export(paths: list[str]) -> None:
             print(f"warning: {out} is not gitignored", file=sys.stderr)
 
 
-def pins(mode: str, version: str, repo: str) -> None:
-    """Pin every notebook to the release tag `v<version>`, or list those that aren't.
+def pins(mode: str, version: str, release: str, repo: str) -> None:
+    """Pin every notebook to the release `version`, or list those that aren't.
 
-    The project's dependency is found by name, so a bare name or a URL under
-    another owner is caught as well as a stale tag. With `write`, it is set to
-    what `requirement` gives for a GitHub release of `version`, keeping its
+    For `github`, the pin is the tag `v<version>`; for `pypi`, a floor at the
+    major.minor of `version`, since a notebook is tested only against the
+    working tree, and so may use anything up to the release being made. The
+    project's dependency is found by name, so a bare name, a URL under another
+    owner or a floor in place of a tag is caught as well as a stale pin. With
+    `write`, it is set to what `requirement` gives for `version`, keeping its
     extras and marker; with `check`, the notebooks where it differs are
     printed. Only the metadata is touched, never a link to the repository in a
     cell, and a notebook that does not depend on the project is left alone.
     """
     own = canonicalize_name(project()["name"])
-    url = Requirement(requirement("github", repo, version)).url
+    target = Requirement(requirement(release, repo, version))
+    pin = f" @ {target.url}" if target.url else str(target.specifier)
     for path in all_notebooks():
         text = Path(path).read_text(encoding="utf-8")
         block = METADATA.search(text)
@@ -455,7 +459,7 @@ def pins(mode: str, version: str, repo: str) -> None:
             req = Requirement(dep)
             if canonicalize_name(req.name) != own:
                 continue
-            pinned = with_extras(req.name, req.extras) + f" @ {url}"
+            pinned = with_extras(req.name, req.extras) + pin
             if req.marker is not None:
                 # Verbatim, since `str(req.marker)` double-quotes its strings.
                 pinned += " ; " + dep.rsplit(";", 1)[1].strip()
@@ -582,9 +586,10 @@ def main() -> None:
         "export", help="export notebooks to Markdown, all with a page if none"
     )
     p.add_argument("paths", nargs="*")
-    p = sub.add_parser("pins", help="pin notebooks to a release tag")
+    p = sub.add_parser("pins", help="pin notebooks to a release")
     p.add_argument("mode", choices=["check", "write"])
     p.add_argument("version")
+    p.add_argument("--release", choices=["pypi", "github"], required=True)
     p.add_argument("--repo", required=True, help="OWNER/NAME")
     p = sub.add_parser(
         "sources", help="check or copy the project's [tool.uv.sources] into notebooks"
@@ -607,7 +612,7 @@ def main() -> None:
         case "export":
             export(args.paths)
         case "pins":
-            pins(args.mode, args.version, args.repo)
+            pins(args.mode, args.version, args.release, args.repo)
         case "sources":
             sources(args.mode)
 
