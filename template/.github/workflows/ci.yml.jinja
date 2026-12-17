@@ -17,11 +17,11 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       # Project-owned system dependencies (graphviz, say): see AGENTS.md.
       - uses: ./.github/actions/setup
         if: hashFiles('.github/actions/setup/action.yml') != ''
-      - uses: astral-sh/setup-uv@v8.1.0
+      - uses: astral-sh/setup-uv@v10.4.2
       # `dev` includes rust-just, so `just` is available via `uv run just`.
       - run: uv sync --group dev --locked
       # `copier update` never writes the justfile, so the recipes it maintains
@@ -42,7 +42,7 @@ jobs:
     outputs:
       versions: {% raw %}${{ steps.classifiers.outputs.versions }}{% endraw %}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: pyproject.toml
           sparse-checkout-cone-mode: false
@@ -77,11 +77,11 @@ jobs:
       matrix:
         python-version: {% raw %}${{ fromJSON(needs.pythons.outputs.versions) }}{% endraw %}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       # Project-owned system dependencies (graphviz, say): see AGENTS.md.
       - uses: ./.github/actions/setup
         if: hashFiles('.github/actions/setup/action.yml') != ''
-      - uses: astral-sh/setup-uv@v8.1.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: {% raw %}${{ matrix.python-version }}{% endraw %}
       - run: uv sync --group dev --locked
@@ -93,11 +93,11 @@ jobs:
     # release. `uv build` builds the wheel from the sdist, so this covers both.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       # Project-owned system dependencies (graphviz, say): see AGENTS.md.
       - uses: ./.github/actions/setup
         if: hashFiles('.github/actions/setup/action.yml') != ''
-      - uses: astral-sh/setup-uv@v8.1.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv build
 {%- if release == 'pypi' %}
       # Dependencies resolve from the wheel's metadata alone, as for a PyPI

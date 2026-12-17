@@ -33,13 +33,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: {% raw %}${{ inputs.ref || github.ref }}{% endraw %}
       # Project-owned system dependencies (graphviz, say): see AGENTS.md.
       - uses: ./.github/actions/setup
         if: hashFiles('.github/actions/setup/action.yml') != ''
-      - uses: astral-sh/setup-uv@v8.1.0
+      - uses: astral-sh/setup-uv@v10.4.2
       # `docs` does not include rust-just, so install `just` separately here.
       - uses: extractions/setup-just@v4
       - run: uv sync --group docs --locked
@@ -48,7 +48,7 @@ jobs:
       - run: uv run just docs-notebooks
 {%- endif %}
       - run: uv run just docs
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.event_name != 'merge_group' && !github.event.release.prerelease
         with:
           path: site
@@ -66,5 +66,5 @@ jobs:
       url: {% raw %}${{ steps.deployment.outputs.page_url }}{% endraw %}
     steps:
       - name: Deploy to GitHub Pages
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         id: deployment

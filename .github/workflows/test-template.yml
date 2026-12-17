@@ -44,11 +44,11 @@ jobs:
           - variant: research
             python-version: "3.12"
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           # Copier renders from git; tags determine the template version.
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v8.1.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
       # The same script `just template-check` runs, so the local check is
@@ -78,11 +78,11 @@ jobs:
       GIT_COMMITTER_NAME: ci
       GIT_COMMITTER_EMAIL: ci@example.com
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           # The old render is a tag.
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v8.1.0
+      - uses: astral-sh/setup-uv@v10.4.2
       # Every flag on, so every starter and every conditional file is covered.
       - run: >-
           scripts/template-update-check.sh
@@ -102,10 +102,10 @@ jobs:
     continue-on-error: true
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v8.1.0
+      - uses: astral-sh/setup-uv@v10.4.2
 
       # The same script as `render`, with the cutoff lifted for every uv call
       # in it, including the implicit re-lock inside `uv run`. Today's date
@@ -132,8 +132,8 @@ jobs:
   versions:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: astral-sh/setup-uv@v8.1.0
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
       # PEP 723 script: uv resolves the interpreter and packaging itself.
       - run: uv run --quiet scripts/uv_pins.py check
 
@@ -143,10 +143,10 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v8.1.0
+      - uses: astral-sh/setup-uv@v10.4.2
       # The `docs` group omits rust-just, so `just` is installed separately.
       - uses: extractions/setup-just@v4
 
@@ -178,7 +178,7 @@ jobs:
           uv run just docs-notebooks
           uv run just docs
 
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name == 'push'
         with:
           path: ${{ runner.temp }}/rendered/site
@@ -196,5 +196,5 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         id: deployment
