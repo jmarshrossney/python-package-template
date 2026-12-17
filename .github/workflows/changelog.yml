@@ -19,12 +19,12 @@ jobs:
     steps:
       # The merge commit and its first parent, the base: their diff is what
       # the pull request changes.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       # The body reaches the script through the environment, never the script
       # text, where a crafted description could run as shell.
-      - uses: astral-sh/setup-uv@v8.1.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv run --quiet --script template/dev/changelog.py check --base HEAD^1
         env:
           PR_BODY: ${{ github.event.pull_request.body }}

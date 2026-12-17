@@ -43,7 +43,7 @@ jobs:
       id-token: write
       contents: read
     steps:
-      - uses: actions/checkout@v6
-      - uses: astral-sh/setup-uv@v8.1.0
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv build
       - run: uv publish ${{ inputs.target == 'testpypi' && '--publish-url https://test.pypi.org/legacy/' || '' }}
