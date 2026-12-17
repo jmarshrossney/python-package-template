@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.3
+
+- Bump GitHub Actions to their latest majors (checkout v7, setup-uv v10, Pages actions v5), and explain after copying how to let release tags deploy the docs. ([#52](https://github.com/jmarshrossney/python-package-template/pull/52))
+
 ## 0.8.2
 
 - `just changelog` and the changelog check now read pull request descriptions edited on GitHub, which GitHub stores with CRLF line endings. ([#50](https://github.com/jmarshrossney/python-package-template/pull/50))
